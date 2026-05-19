@@ -687,6 +687,15 @@ section + section { margin-top: 4rem; }
   letter-spacing: -0.05em;
   margin: 0;
 }
+.account-card .ghost {
+  background: #fff8ef;
+  border-color: #d9b18e;
+  color: #5d2a1b;
+}
+.account-card .ghost:hover {
+  background: #f4e4d3;
+  color: #351811;
+}
 .telegram-card p {
   color: #806b5a;
   line-height: 1.6;
