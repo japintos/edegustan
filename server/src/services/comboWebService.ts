@@ -1,70 +1,138 @@
 import { Op } from "sequelize";
 import { Combo, ComboProduct, Product } from "../models/index.js";
 import { comboDisplayImageUrl, resolveAssetUrl } from "../utils/media.js";
+import { comboModelAttributes, getCombosSchemaInfo, type CombosSchemaInfo } from "./comboSchema.js";
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
-/** Combos activos dentro de fecha inicio/fin (si están definidas). */
-export const comboVigenciaWhere = () =>
-  ({
-    activo: true,
-    [Op.and]: [
-      {
-        [Op.or]: [{ fechaInicio: { [Op.is]: null } }, { fechaInicio: { [Op.lte]: todayISO() } }]
-      },
-      {
-        [Op.or]: [{ fechaFin: { [Op.is]: null } }, { fechaFin: { [Op.gte]: todayISO() } }]
-      }
-    ]
-  }) as Record<string, unknown>;
+/** Filtro mínimo: combos activos (solo columnas que existan en la BD). */
+export const buildComboActiveWhere = (schema: CombosSchemaInfo): Record<string, unknown> => {
+  const where: Record<string, unknown> = {};
 
-/** Canal habilitado explícitamente para la web. */
-export const comboWebWhere = () =>
-  ({
-    ...comboVigenciaWhere(),
-    canal: { [Op.in]: ["web", "todos"] }
-  }) as Record<string, unknown>;
+  if (schema.combosColumns.includes("activo")) {
+    where.activo = true;
+  }
 
-export type ComboWebStoreMeta = {
+  if (schema.hasVigencia) {
+    return {
+      ...where,
+      [Op.and]: [
+        {
+          [Op.or]: [{ fechaInicio: { [Op.is]: null } }, { fechaInicio: { [Op.lte]: todayISO() } }]
+        },
+        {
+          [Op.or]: [{ fechaFin: { [Op.is]: null } }, { fechaFin: { [Op.gte]: todayISO() } }]
+        }
+      ]
+    };
+  }
+
+  return where;
+};
+
+/** Filtro web cuando existe columna canal. */
+export const buildComboWebWhere = (schema: CombosSchemaInfo) => {
+  const where = buildComboActiveWhere(schema);
+  if (schema.hasCanal) {
+    where.canal = { [Op.in]: ["web", "todos"] };
+  }
+  return where;
+};
+
+/** @deprecated usar buildComboWebWhere(schema) */
+export const comboVigenciaWhere = () => buildComboActiveWhere({
+  databaseName: "",
+  tablesQueried: ["combos"],
+  combosColumns: ["activo", "fecha_inicio", "fecha_fin"],
+  hasCanal: false,
+  hasTipoStock: true,
+  hasVigencia: true
+});
+
+/** @deprecated usar buildComboWebWhere(schema) */
+export const comboWebWhere = () => buildComboWebWhere({
+  databaseName: "",
+  tablesQueried: ["combos"],
+  combosColumns: ["activo", "fecha_inicio", "fecha_fin", "canal"],
+  hasCanal: true,
+  hasTipoStock: true,
+  hasVigencia: true
+});
+
+export type ComboWebStoreMeta = CombosSchemaInfo & {
+  rawTotalInTable: number;
   totalActivos: number;
   publicadosWeb: number;
   soloCanalLocal: number;
   incluyoCanalLocal: boolean;
+  usedLegacySchema: boolean;
 };
 
-/** Lista combos para la tienda web, con fallback si solo existen combos canal=local (POS). */
-export async function findCombosForWebStore(): Promise<{ combos: Combo[]; meta: ComboWebStoreMeta }> {
-  const base = comboVigenciaWhere();
-  const order: [string, string][] = [["nombre", "ASC"]];
+const listCombos = async (schema: CombosSchemaInfo, where: Record<string, unknown>) => {
+  const columnSet = new Set(schema.combosColumns);
+  const attributes = comboModelAttributes(columnSet);
+  const order: [string, string][] = schema.combosColumns.includes("nombre") ? [["nombre", "ASC"]] : [["id", "ASC"]];
 
-  let combos = await Combo.findAll({
-    where: comboWebWhere() as Record<string, unknown>,
+  return Combo.findAll({
+    attributes: attributes.length > 0 ? attributes : undefined,
+    where,
     include: hydrateComboIncludes,
     order
   });
+};
 
-  const [totalActivos, soloCanalLocal] = await Promise.all([
-    Combo.count({ where: base as Record<string, unknown> }),
-    Combo.count({ where: { ...base, canal: "local" } as Record<string, unknown> })
+/** Lista combos para la tienda web adaptándose al esquema real de `combos`. */
+export async function findCombosForWebStore(): Promise<{ combos: Combo[]; meta: ComboWebStoreMeta }> {
+  const schema = await getCombosSchemaInfo();
+  const activeWhere = buildComboActiveWhere(schema);
+  const webWhere = buildComboWebWhere(schema);
+  const order: [string, string][] = schema.combosColumns.includes("nombre") ? [["nombre", "ASC"]] : [["id", "ASC"]];
+
+  let combos = await listCombos(schema, webWhere);
+
+  const countOpts = (where: Record<string, unknown>) => ({
+    where,
+    ...(schema.combosColumns.length > 0
+      ? { attributes: comboModelAttributes(new Set(schema.combosColumns)) }
+      : {})
+  });
+
+  const [rawTotalInTable, totalActivos, soloCanalLocal] = await Promise.all([
+    Combo.count(),
+    Object.keys(activeWhere).length > 0 ? Combo.count(countOpts(activeWhere)) : Combo.count(),
+    schema.hasCanal && Object.keys(activeWhere).length > 0
+      ? Combo.count(countOpts({ ...activeWhere, canal: "local" }))
+      : Promise.resolve(0)
   ]);
 
   let incluyoCanalLocal = false;
-  if (combos.length === 0 && soloCanalLocal > 0) {
+  if (combos.length === 0 && soloCanalLocal > 0 && schema.hasCanal) {
     combos = await Combo.findAll({
-      where: { ...base, canal: "local" } as Record<string, unknown>,
+      attributes: comboModelAttributes(new Set(schema.combosColumns)),
+      where: { ...activeWhere, canal: "local" },
       include: hydrateComboIncludes,
       order
     });
     incluyoCanalLocal = combos.length > 0;
   }
 
+  // Esquema POS viejo: sin canal ni vigencia → publicar todos los activos.
+  if (combos.length === 0 && totalActivos > 0 && !schema.hasCanal) {
+    combos = await listCombos(schema, activeWhere);
+  }
+
+  const usedLegacySchema = !schema.hasCanal || !schema.hasTipoStock;
+
   return {
     combos,
     meta: {
+      ...schema,
+      rawTotalInTable,
       totalActivos,
       publicadosWeb: combos.length,
       soloCanalLocal,
-      incluyoCanalLocal
+      incluyoCanalLocal,
+      usedLegacySchema
     }
   };
 }
@@ -79,6 +147,8 @@ export const hydrateComboIncludes = [
 
 type ComboHydrated = Combo & {
   comboProducts?: Array<{ cantidad: number; productoId: number; product?: Product | null }>;
+  tipoStock?: "dinamico" | "armado";
+  canal?: "todos" | "local" | "web";
 };
 
 /** Bundled price sum (componentes × cantidad por combo × 1 combo). */
@@ -105,9 +175,10 @@ export const stockDisponibleDinamico = (combo: ComboHydrated): number => {
 };
 
 export function stockDisponibleWeb(combo: ComboHydrated): number {
-  if (combo.tipoStock === "armado") {
+  const tipoStock = combo.tipoStock ?? "dinamico";
+  if (tipoStock === "armado") {
     const byComponents = stockDisponibleDinamico(combo);
-    return Math.min(combo.stockActual, byComponents);
+    return Math.min(combo.stockActual ?? 0, byComponents);
   }
   return stockDisponibleDinamico(combo);
 }
@@ -129,10 +200,10 @@ export function toPublicComboPayload(combo: ComboHydrated) {
     nombre: combo.nombre,
     descripcion: combo.descripcion,
     precioVenta: precioVentaNum,
-    tipoStock: combo.tipoStock,
+    tipoStock: combo.tipoStock ?? "dinamico",
     imagenUrl: comboDisplayImageUrl(combo),
     vigente: true,
-    canal: combo.canal,
+    canal: combo.canal ?? "todos",
     stockDisponible,
     precioIndividual,
     ahorroVsSeparado,

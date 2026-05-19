@@ -69,9 +69,13 @@ export function CombosPage() {
         <div className="empty-state wide-empty combos-empty">
           <strong>{emptyInfo.title}</strong>
           <p>{emptyInfo.body}</p>
-          {meta && meta.totalActivos > 0 && (
+          {meta && (
             <p className="muted">
-              Combos activos en base: {meta.totalActivos}. Publicados para web: {meta.publicadosWeb}.
+              Base: <strong>{meta.databaseName ?? "?"}</strong>.
+              {" "}Tablas: {(meta.tablesQueried ?? ["combos"]).join(", ")}.
+              {" "}Filas en combos: {meta.rawTotalInTable ?? "?"}.
+              {" "}Activos: {meta.totalActivos}. Web: {meta.publicadosWeb}.
+              {meta.usedLegacySchema && " (esquema POS viejo, sin filtro canal)"}
             </p>
           )}
           <Link to="/catalogo">Ir al catálogo de productos</Link>

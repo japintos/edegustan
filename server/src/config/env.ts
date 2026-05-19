@@ -19,6 +19,24 @@ const parseCloudinaryUrl = (value?: string) => {
 
 const cloudinaryUrl = parseCloudinaryUrl(process.env.CLOUDINARY_URL);
 
+const parseDatabaseUrl = (value?: string) => {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    return {
+      host: parsed.hostname,
+      port: Number(parsed.port || 3306),
+      name: parsed.pathname.replace(/^\//, ""),
+      user: decodeURIComponent(parsed.username),
+      password: decodeURIComponent(parsed.password)
+    };
+  } catch {
+    return null;
+  }
+};
+
+const databaseUrl = parseDatabaseUrl(process.env.DATABASE_URL ?? process.env.MYSQL_URL);
+
 const required = (key: string, fallback?: string) => {
   const value = process.env[key] ?? fallback;
   if (value === undefined) {
@@ -36,11 +54,11 @@ export const env = {
     .map((url) => url.trim())
     .filter(Boolean),
   database: {
-    host: required("DB_HOST", "127.0.0.1"),
-    port: Number(process.env.DB_PORT ?? 3306),
-    name: required("DB_NAME", "degustan_db"),
-    user: required("DB_USER", "root"),
-    password: process.env.DB_PASSWORD ?? ""
+    host: process.env.DB_HOST ?? process.env.MYSQLHOST ?? databaseUrl?.host ?? "127.0.0.1",
+    port: Number(process.env.DB_PORT ?? process.env.MYSQLPORT ?? databaseUrl?.port ?? 3306),
+    name: process.env.DB_NAME ?? process.env.MYSQLDATABASE ?? databaseUrl?.name ?? "degustan_db",
+    user: process.env.DB_USER ?? process.env.MYSQLUSER ?? databaseUrl?.user ?? "root",
+    password: process.env.DB_PASSWORD ?? process.env.MYSQLPASSWORD ?? databaseUrl?.password ?? ""
   },
   jwt: {
     secret: required("JWT_SECRET", "dev-secret-change-me"),

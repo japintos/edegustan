@@ -2,8 +2,9 @@ import { Router } from "express";
 import { param } from "express-validator";
 import { validate } from "../middleware/validate.js";
 import { Combo } from "../models/index.js";
+import { comboModelAttributes, getCombosSchemaInfo } from "../services/comboSchema.js";
 import {
-  comboVigenciaWhere,
+  buildComboActiveWhere,
   findCombosForWebStore,
   hydrateComboIncludes,
   toPublicComboPayload
@@ -22,27 +23,34 @@ storeRouter.get("/combos", async (_req, res) => {
     });
   } catch (error) {
     console.error("[store:combos]", error);
+    const message = error instanceof Error ? error.message : String(error);
     return res.status(500).json({
-      message:
-        error instanceof Error && /doesn't exist|no existe|Unknown table/i.test(error.message)
-          ? "La base no tiene la tabla de combos. Importá el dump del POS o creá combos desde el sistema de mostrador."
-          : "No se pudieron cargar los combos"
+      message: /doesn't exist|no existe|Unknown column|Unknown table/i.test(message)
+        ? `Error de esquema en tabla combos: ${message}. Ejecutá database/combos_web_update.sql en HeidiSQL.`
+        : "No se pudieron cargar los combos"
     });
   }
 });
 
 storeRouter.get("/combos/:id", param("id").isInt(), validate, async (req, res) => {
-  const combo = await Combo.findOne({
-    where: {
-      ...(comboVigenciaWhere() as Record<string, unknown>),
-      id: Number(req.params.id)
-    },
-    include: hydrateComboIncludes
-  });
+  try {
+    const schema = await getCombosSchemaInfo();
+    const combo = await Combo.findOne({
+      attributes: comboModelAttributes(new Set(schema.combosColumns)),
+      where: {
+        ...buildComboActiveWhere(schema),
+        id: Number(req.params.id)
+      },
+      include: hydrateComboIncludes
+    });
 
-  if (!combo) {
-    return res.status(404).json({ message: "Combo no encontrado o no disponible en la web" });
+    if (!combo) {
+      return res.status(404).json({ message: "Combo no encontrado o no disponible en la web" });
+    }
+
+    return res.json({ combo: toPublicComboPayload(combo) });
+  } catch (error) {
+    console.error("[store:combo-detail]", error);
+    return res.status(500).json({ message: "No se pudo cargar el combo" });
   }
-
-  return res.json({ combo: toPublicComboPayload(combo) });
 });

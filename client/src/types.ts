@@ -42,6 +42,14 @@ export interface ComboProductPublic {
 }
 
 export interface CombosStoreMeta {
+  databaseName?: string;
+  tablesQueried?: string[];
+  combosColumns?: string[];
+  hasCanal?: boolean;
+  hasTipoStock?: boolean;
+  hasVigencia?: boolean;
+  usedLegacySchema?: boolean;
+  rawTotalInTable?: number;
   totalActivos: number;
   publicadosWeb: number;
   soloCanalLocal: number;
