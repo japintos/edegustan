@@ -31,6 +31,9 @@ export interface UserAttributes {
   telefono?: string | null;
   direccion?: string | null;
   perfilImagenUrl?: string | null;
+  telegramChatId?: string | null;
+  telegramPromoOptIn?: boolean;
+  telegramLinkedAt?: Date | null;
   rolId: number;
   activo: boolean;
 }
@@ -48,6 +51,9 @@ export class User extends Model<UserAttributes, UserCreation> implements UserAtt
   declare telefono: string | null;
   declare direccion: string | null;
   declare perfilImagenUrl: string | null;
+  declare telegramChatId: string | null;
+  declare telegramPromoOptIn: boolean;
+  declare telegramLinkedAt: Date | null;
   declare rolId: number;
   declare activo: boolean;
   declare role?: Role;
@@ -68,6 +74,9 @@ User.init(
     telefono: DataTypes.STRING(30),
     direccion: DataTypes.TEXT,
     perfilImagenUrl: { type: DataTypes.STRING(500), field: "perfil_imagen_url" },
+    telegramChatId: { type: DataTypes.BIGINT, field: "telegram_chat_id", allowNull: true },
+    telegramPromoOptIn: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false, field: "telegram_promo_opt_in" },
+    telegramLinkedAt: { type: DataTypes.DATE, field: "telegram_linked_at", allowNull: true },
     rolId: { type: DataTypes.INTEGER, allowNull: false, field: "rol_id" },
     activo: { type: DataTypes.BOOLEAN, defaultValue: true }
   },
@@ -148,6 +157,65 @@ Customer.init(
     activo: DataTypes.BOOLEAN
   },
   { sequelize, tableName: "clientes" }
+);
+
+export class Combo extends Model {
+  declare id: number;
+  declare codigo: string | null;
+  declare nombre: string;
+  declare descripcion: string | null;
+  declare precioVenta: string;
+  declare tipoStock: "dinamico" | "armado";
+  declare stockActual: number;
+  declare stockMinimo: number;
+  declare fechaInicio: Date | null;
+  declare fechaFin: Date | null;
+  declare canal: "todos" | "local" | "web";
+  declare imagenUrl: string | null;
+  declare activo: boolean;
+  declare comboProducts?: ComboProduct[];
+}
+
+Combo.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    codigo: DataTypes.STRING(50),
+    nombre: { type: DataTypes.STRING(200), allowNull: false },
+    descripcion: DataTypes.TEXT,
+    precioVenta: { type: DataTypes.DECIMAL(10, 2), allowNull: false, field: "precio_venta" },
+    tipoStock: {
+      type: DataTypes.ENUM("dinamico", "armado"),
+      defaultValue: "dinamico",
+      allowNull: false,
+      field: "tipo_stock"
+    },
+    stockActual: { type: DataTypes.INTEGER, defaultValue: 0, field: "stock_actual" },
+    stockMinimo: { type: DataTypes.INTEGER, defaultValue: 5, field: "stock_minimo" },
+    fechaInicio: { type: DataTypes.DATEONLY, field: "fecha_inicio", allowNull: true },
+    fechaFin: { type: DataTypes.DATEONLY, field: "fecha_fin", allowNull: true },
+    canal: { type: DataTypes.ENUM("todos", "local", "web"), defaultValue: "todos" },
+    imagenUrl: { type: DataTypes.STRING(500), field: "imagen_url", allowNull: true },
+    activo: { type: DataTypes.BOOLEAN, defaultValue: true }
+  },
+  { sequelize, tableName: "combos" }
+);
+
+export class ComboProduct extends Model {
+  declare id: number;
+  declare comboId: number;
+  declare productoId: number;
+  declare cantidad: number;
+  declare product?: Product;
+}
+
+ComboProduct.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    comboId: { type: DataTypes.INTEGER, allowNull: false, field: "combo_id" },
+    productoId: { type: DataTypes.INTEGER, allowNull: false, field: "producto_id" },
+    cantidad: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 }
+  },
+  { sequelize, tableName: "combo_productos", updatedAt: false }
 );
 
 export class Cart extends Model {
@@ -237,6 +305,11 @@ Sale.init(
 
 export class SaleItem extends Model {
   declare id: number;
+  declare tipo: "producto" | "combo";
+  declare productoId?: number | null;
+  declare comboId?: number | null;
+  declare combo?: Combo;
+  declare product?: Product;
 }
 
 SaleItem.init(
@@ -244,7 +317,8 @@ SaleItem.init(
     id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
     tipo: { type: DataTypes.ENUM("producto", "combo"), defaultValue: "producto" },
     ventaId: { type: DataTypes.INTEGER, allowNull: false, field: "venta_id" },
-    productoId: { type: DataTypes.INTEGER, field: "producto_id" },
+    productoId: { type: DataTypes.INTEGER, field: "producto_id", allowNull: true },
+    comboId: { type: DataTypes.INTEGER, field: "combo_id", allowNull: true },
     cantidad: { type: DataTypes.INTEGER, allowNull: false },
     precioUnitario: { type: DataTypes.DECIMAL(10, 2), allowNull: false, field: "precio_unitario" },
     subtotal: { type: DataTypes.DECIMAL(10, 2), allowNull: false }
@@ -291,18 +365,43 @@ PaymentTransaction.init(
   { sequelize, tableName: "transacciones_pago" }
 );
 
+export class TelegramLinkToken extends Model {
+  declare id: number;
+  declare usuarioId: number;
+  declare token: string;
+  declare expiresAt: Date;
+}
+
+TelegramLinkToken.init(
+  {
+    id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+    usuarioId: { type: DataTypes.INTEGER, allowNull: false, field: "usuario_id" },
+    token: { type: DataTypes.STRING(64), allowNull: false, unique: true },
+    expiresAt: { type: DataTypes.DATE, allowNull: false, field: "expires_at" }
+  },
+  { sequelize, tableName: "telegram_link_tokens", updatedAt: false }
+);
+
 User.belongsTo(Role, { as: "role", foreignKey: "rolId" });
 User.hasOne(Customer, { as: "customer", foreignKey: "usuarioId" });
+User.hasMany(TelegramLinkToken, { as: "telegramLinkTokens", foreignKey: "usuarioId" });
+TelegramLinkToken.belongsTo(User, { foreignKey: "usuarioId" });
 Customer.belongsTo(User, { as: "user", foreignKey: "usuarioId" });
 Product.belongsTo(Category, { as: "category", foreignKey: "categoriaId" });
 Cart.belongsTo(User, { foreignKey: "usuarioId" });
 Cart.hasMany(CartItem, { as: "items", foreignKey: "carritoId" });
-CartItem.belongsTo(Product, { as: "product", foreignKey: "productoId" });
 Sale.belongsTo(User, { foreignKey: "usuarioId" });
 Sale.belongsTo(Customer, { as: "customer", foreignKey: "clienteId" });
 Sale.hasMany(SaleItem, { as: "items", foreignKey: "ventaId" });
 Sale.hasOne(PaymentTransaction, { as: "payment", foreignKey: "ventaId" });
 SaleItem.belongsTo(Product, { as: "product", foreignKey: "productoId" });
+SaleItem.belongsTo(Combo, { as: "combo", foreignKey: "comboId" });
+
+Combo.hasMany(ComboProduct, { as: "comboProducts", foreignKey: "comboId" });
+ComboProduct.belongsTo(Combo, { foreignKey: "comboId" });
+ComboProduct.belongsTo(Product, { as: "product", foreignKey: "productoId" });
+
+CartItem.belongsTo(Product, { as: "product", foreignKey: "productoId" });
 
 export const initDatabase = async () => {
   await sequelize.authenticate();

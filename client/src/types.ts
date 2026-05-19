@@ -8,6 +8,9 @@ export interface User {
   perfilImagenUrl?: string | null;
   role: string;
   emailVerificado: boolean;
+  telegramLinked?: boolean;
+  telegramPromoOptIn?: boolean;
+  telegramBotUsername?: string | null;
 }
 
 export interface Product {
@@ -30,18 +33,62 @@ export interface Category {
   activo?: boolean;
 }
 
-export interface CartItem {
-  id: number;
+export interface ComboProductPublic {
   productoId: number;
+  nombre: string;
   cantidad: number;
   precioUnitario: number;
-  subtotal: number;
-  product: Product;
+  imagenUrl: string | null;
 }
+
+/** Combo publicado para web (respuesta GET /store/combos). */
+export interface PublicCombo {
+  id: number;
+  codigo: string | null;
+  nombre: string;
+  descripcion: string | null;
+  precioVenta: number;
+  tipoStock: "dinamico" | "armado";
+  imagenUrl: string | null;
+  vigente: boolean;
+  canal: string;
+  stockDisponible: number;
+  precioIndividual: number;
+  ahorroVsSeparado: number;
+  porcentajeAhorro: number;
+  productos: ComboProductPublic[];
+}
+
+export interface CartComboBrief {
+  id: number;
+  nombre: string;
+  imagenUrl: string | null;
+}
+
+/** Linea del carrito: producto o combo (sale del resumen backend). */
+export type CartLine =
+  | {
+      id: number;
+      tipo: "producto";
+      productoId: number;
+      cantidad: number;
+      precioUnitario: number;
+      subtotal: number;
+      product?: Product;
+    }
+  | {
+      id: number;
+      tipo: "combo";
+      comboId: number;
+      cantidad: number;
+      precioUnitario: number;
+      subtotal: number;
+      combo?: CartComboBrief;
+    };
 
 export interface Cart {
   id?: number;
-  items: CartItem[];
+  items: CartLine[];
   total: number;
 }
 
@@ -61,6 +108,8 @@ export interface Order {
     alias: string;
     bank: string;
   } | null;
+  telegramSent?: boolean;
+  telegramLinked?: boolean;
 }
 
 export interface AdminProduct {
@@ -135,4 +184,11 @@ export interface AdminCustomer {
   activo?: boolean;
   created_at?: string;
   updated_at?: string;
+}
+
+export interface TelegramAudience {
+  linkedUsers: number;
+  promoSubscribers: number;
+  channelConfigured: boolean;
+  botConfigured: boolean;
 }

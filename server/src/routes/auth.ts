@@ -9,6 +9,8 @@ import { validate } from "../middleware/validate.js";
 import { Customer, Role, User } from "../models/index.js";
 import { uploadImageBuffer } from "../services/cloudinaryService.js";
 import { sendVerificationEmail } from "../utils/mailer.js";
+import { env } from "../config/env.js";
+import { createTelegramLinkToken, isTelegramConfigured } from "../services/telegramLinkService.js";
 
 export const authRouter = Router();
 
@@ -20,10 +22,13 @@ const userPayload = (user: User) => ({
   apellido: user.apellido,
   telefono: user.telefono,
   direccion: user.direccion,
-    perfilImagenUrl: user.perfilImagenUrl,
-    clienteId: user.customer?.id ?? null,
+  perfilImagenUrl: user.perfilImagenUrl,
+  clienteId: user.customer?.id ?? null,
   emailVerificado: user.emailVerificado,
-  role: user.role?.nombre ?? "cliente"
+  role: user.role?.nombre ?? "cliente",
+  telegramLinked: Boolean(user.telegramChatId),
+  telegramPromoOptIn: Boolean(user.telegramPromoOptIn),
+  telegramBotUsername: isTelegramConfigured() ? env.telegram.botUsername ?? null : null
 });
 
 const generateVerificationCode = () => crypto.randomInt(1000, 10000).toString();
@@ -302,3 +307,35 @@ authRouter.post("/me/profile-image", authenticate, profileImageUpload.single("im
     return res.status(500).json({ message: error instanceof Error ? error.message : "No se pudo subir la imagen" });
   }
 });
+
+authRouter.post("/me/telegram/link", authenticate, async (req: AuthRequest, res) => {
+  try {
+    const link = await createTelegramLinkToken(req.user!.id);
+    return res.json(link);
+  } catch (error) {
+    return res.status(503).json({ message: error instanceof Error ? error.message : "Telegram no disponible" });
+  }
+});
+
+authRouter.patch(
+  "/me/telegram/preferences",
+  authenticate,
+  body("promoOptIn").isBoolean(),
+  validate,
+  async (req: AuthRequest, res) => {
+    const user = await User.findByPk(req.user!.id, { include: [{ model: Role, as: "role" }, { model: Customer, as: "customer" }] });
+    if (!user) return res.status(404).json({ message: "Usuario no encontrado" });
+    if (!user.telegramChatId) {
+      return res.status(409).json({ message: "Conectá Telegram antes de activar promociones" });
+    }
+
+    await user.update({ telegramPromoOptIn: Boolean(req.body.promoOptIn) });
+    await user.reload();
+    return res.json({
+      user: userPayload(user),
+      message: req.body.promoOptIn
+        ? "Activaste las promociones por Telegram"
+        : "Desactivaste las promociones por Telegram"
+    });
+  }
+);

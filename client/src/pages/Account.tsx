@@ -1,13 +1,19 @@
 import { FormEvent, useEffect, useState } from "react";
 import { api } from "../api/client";
 import { useAppDispatch, useAppSelector } from "../hooks";
-import { setUser } from "../store";
+import { fetchMe, setUser } from "../store";
 import type { User } from "../types";
 
 interface OrderHistoryItem {
   id: number;
   total: string | number;
   estado: string;
+}
+
+interface TelegramLinkResponse {
+  linkUrl: string;
+  expiresAt: string;
+  botUsername?: string;
 }
 
 type Notice = { type: "success" | "error"; message: string } | null;
@@ -26,10 +32,51 @@ export function Account() {
     confirmPassword: ""
   });
   const [uploading, setUploading] = useState(false);
+  const [telegramLink, setTelegramLink] = useState<TelegramLinkResponse | null>(null);
+  const [telegramBusy, setTelegramBusy] = useState(false);
+
+  const telegramAvailable = Boolean(user?.telegramBotUsername);
 
   useEffect(() => {
     api<{ orders: OrderHistoryItem[] }>("/orders").then((data) => setOrders(data.orders)).catch(() => setOrders([]));
   }, []);
+
+  const refreshAccount = async () => {
+    const response = await dispatch(fetchMe()).unwrap();
+    dispatch(setUser(response.user));
+  };
+
+  const startTelegramLink = async () => {
+    setNotice(null);
+    setTelegramBusy(true);
+    try {
+      const response = await api<TelegramLinkResponse>("/auth/me/telegram/link", { method: "POST" });
+      setTelegramLink(response);
+      window.open(response.linkUrl, "_blank", "noopener,noreferrer");
+      setNotice({ type: "success", message: "Abrimos Telegram. Toca Start en el bot y volve aca para actualizar el estado." });
+    } catch (error) {
+      setNotice({ type: "error", message: errorMessage(error, "No se pudo generar el enlace de Telegram") });
+    } finally {
+      setTelegramBusy(false);
+    }
+  };
+
+  const updateTelegramPromo = async (promoOptIn: boolean) => {
+    setNotice(null);
+    setTelegramBusy(true);
+    try {
+      const response = await api<{ user: User; message: string }>("/auth/me/telegram/preferences", {
+        method: "PATCH",
+        body: JSON.stringify({ promoOptIn })
+      });
+      dispatch(setUser(response.user));
+      setNotice({ type: "success", message: response.message });
+    } catch (error) {
+      setNotice({ type: "error", message: errorMessage(error, "No se pudieron guardar las preferencias de Telegram") });
+    } finally {
+      setTelegramBusy(false);
+    }
+  };
 
   const submitProfile = async (event: FormEvent) => {
     event.preventDefault();
@@ -152,6 +199,47 @@ export function Account() {
             </div>
             <button>Actualizar contraseña</button>
           </form>
+
+          {telegramAvailable && (
+            <div className="account-card telegram-card">
+              <p className="eyebrow">Telegram</p>
+              <h2>Notificaciones por chat</h2>
+              {user?.telegramLinked ? (
+                <>
+                  <p className="telegram-status connected">Telegram conectado</p>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(user.telegramPromoOptIn)}
+                      disabled={telegramBusy}
+                      onChange={(event) => void updateTelegramPromo(event.target.checked)}
+                    />
+                    Quiero recibir promociones y novedades por Telegram
+                  </label>
+                  <button type="button" className="ghost" disabled={telegramBusy} onClick={() => void refreshAccount()}>
+                    Actualizar estado
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p>Conecta tu cuenta para recibir confirmaciones de pedido y, si queres, promociones exclusivas.</p>
+                  {telegramLink && (
+                    <p className="muted">
+                      Enlace activo hasta {new Date(telegramLink.expiresAt).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}.
+                    </p>
+                  )}
+                  <div className="actions">
+                    <button type="button" disabled={telegramBusy} onClick={() => void startTelegramLink()}>
+                      {telegramBusy ? "Generando enlace..." : "Conectar Telegram"}
+                    </button>
+                    <button type="button" className="ghost" disabled={telegramBusy} onClick={() => void refreshAccount()}>
+                      Ya conecte, actualizar
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

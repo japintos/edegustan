@@ -14,6 +14,10 @@ ordersRouter.post(
   "/checkout",
   body("paymentMethod").isIn(["transferencia", "mercadopago", "efectivo"]),
   body("shipping.tipoEntrega").isIn(["delivery", "retiro"]),
+  body("combos").optional().isArray(),
+  body("combos.*.comboId").optional().isInt({ min: 1 }),
+  body("combos.*.cantidad").optional().isInt({ min: 1 }),
+  body("notifyTelegram").optional().isBoolean(),
   body("paymentMethod").custom((paymentMethod, { req }) => {
     if (paymentMethod === "efectivo" && req.body.shipping?.tipoEntrega !== "retiro") {
       throw new Error("El pago en efectivo solo esta disponible para retiro en local");
@@ -25,7 +29,19 @@ ordersRouter.post(
   validate,
   async (req: AuthRequest, res) => {
     try {
-      const { sale, checkoutUrl } = await createOrderFromCart(req.user!.id, req.body.paymentMethod, req.body.shipping);
+      const combos = Array.isArray(req.body.combos)
+        ? req.body.combos.map((line: { comboId: number; cantidad: number }) => ({
+            comboId: Number(line.comboId),
+            cantidad: Number(line.cantidad)
+          }))
+        : [];
+      const { sale, checkoutUrl, telegramSent, telegramLinked } = await createOrderFromCart(
+        req.user!.id,
+        req.body.paymentMethod,
+        req.body.shipping,
+        combos,
+        { notifyTelegram: Boolean(req.body.notifyTelegram) }
+      );
       return res.status(201).json({
         order: {
           id: sale.id,
@@ -37,6 +53,8 @@ ordersRouter.post(
           entregaHasta: sale.entregaHasta,
           deliveryACargoComprador: sale.deliveryACargoComprador,
           checkoutUrl,
+          telegramSent: Boolean(telegramSent),
+          telegramLinked: Boolean(telegramLinked),
           bank: req.body.paymentMethod === "transferencia" ? env.bank : null
         }
       });

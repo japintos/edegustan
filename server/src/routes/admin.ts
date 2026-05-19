@@ -8,6 +8,9 @@ import { validate } from "../middleware/validate.js";
 import { Category, Customer, PaymentTransaction, Product, Sale, SaleItem, StockMovement } from "../models/index.js";
 import { uploadImageBuffer } from "../services/cloudinaryService.js";
 import { makeSlug } from "../utils/formatters.js";
+import { env } from "../config/env.js";
+import { countTelegramAudience, listPromoSubscriberChatIds } from "../services/telegramLinkService.js";
+import { difundirPromo, publicarEnCanal } from "../services/telegramService.js";
 
 export const adminRouter = Router();
 
@@ -310,5 +313,67 @@ adminRouter.patch(
     });
 
     return res.json({ order: updated });
+  }
+);
+
+adminRouter.get("/telegram/audience", async (_req, res) => {
+  const audience = await countTelegramAudience();
+  return res.json({
+    ...audience,
+    channelConfigured: Boolean(env.telegram.channelId),
+    botConfigured: Boolean(env.telegram.botToken && env.telegram.botUsername)
+  });
+});
+
+adminRouter.post("/telegram/promo-image", imageUpload.single("image"), async (req, res) => {
+  if (!req.file) return res.status(422).json({ message: "Imagen requerida" });
+  try {
+    const result = await uploadImageBuffer(req.file.buffer, `promo-${Date.now()}-${req.file.originalname}`, env.cloudinary.promoFolder);
+    return res.status(201).json({ image: { url: result.secure_url } });
+  } catch (error) {
+    return res.status(500).json({ message: error instanceof Error ? error.message : "No se pudo subir la imagen" });
+  }
+});
+
+adminRouter.post(
+  "/telegram/broadcast",
+  body("titulo").trim().notEmpty(),
+  body("descripcion").trim().notEmpty(),
+  body("precio").isFloat({ min: 0 }),
+  body("linkUrl").isURL({ require_protocol: true }),
+  body("imagenUrl").optional({ nullable: true, checkFalsy: true }).isURL({ require_protocol: true }),
+  body("target").isIn(["dm", "channel", "both"]),
+  validate,
+  async (req, res) => {
+    const promo = {
+      titulo: req.body.titulo,
+      descripcion: req.body.descripcion,
+      precio: Number(req.body.precio),
+      linkUrl: req.body.linkUrl
+    };
+    const imagenUrl = req.body.imagenUrl || null;
+    const result: { dmSent?: number; channelPublished?: boolean } = {};
+
+    try {
+      if (req.body.target === "dm" || req.body.target === "both") {
+        const chatIds = await listPromoSubscriberChatIds();
+        if (chatIds.length === 0) {
+          return res.status(409).json({ message: "No hay clientes con promos por Telegram activadas" });
+        }
+        result.dmSent = await difundirPromo(chatIds, promo, imagenUrl);
+      }
+
+      if (req.body.target === "channel" || req.body.target === "both") {
+        await publicarEnCanal(promo, imagenUrl);
+        result.channelPublished = true;
+      }
+
+      return res.status(201).json({
+        message: "Promoción enviada por Telegram",
+        result
+      });
+    } catch (error) {
+      return res.status(500).json({ message: error instanceof Error ? error.message : "No se pudo enviar la promoción" });
+    }
   }
 );

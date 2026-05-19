@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
-import type { AdminCustomer, AdminOrder, AdminProduct, Category } from "../types";
+import type { AdminCustomer, AdminOrder, AdminProduct, Category, TelegramAudience } from "../types";
 
 interface Stats {
   salesTotal: number;
@@ -24,7 +24,16 @@ interface ProductForm {
   destacado: boolean;
 }
 
-type AdminSection = "dashboard" | "products" | "categories" | "orders" | "customers";
+type AdminSection = "dashboard" | "products" | "categories" | "orders" | "customers" | "telegram";
+
+interface PromoForm {
+  titulo: string;
+  descripcion: string;
+  precio: string;
+  linkUrl: string;
+  imagenUrl: string;
+  target: "dm" | "channel" | "both";
+}
 
 const emptyProductForm: ProductForm = {
   codigo: "",
@@ -38,6 +47,15 @@ const emptyProductForm: ProductForm = {
   imagenUrl: "",
   activo: true,
   destacado: false
+};
+
+const emptyPromoForm: PromoForm = {
+  titulo: "",
+  descripcion: "",
+  precio: "",
+  linkUrl: "",
+  imagenUrl: "",
+  target: "both"
 };
 
 const orderStatuses = ["pendiente", "pagada", "preparando", "enviada", "entregada", "cancelada", "completada"];
@@ -63,14 +81,19 @@ export function Admin() {
   const [categoryForm, setCategoryForm] = useState({ nombre: "", descripcion: "" });
   const [message, setMessage] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
+  const [telegramAudience, setTelegramAudience] = useState<TelegramAudience | null>(null);
+  const [promoForm, setPromoForm] = useState<PromoForm>(emptyPromoForm);
+  const [uploadingPromoImage, setUploadingPromoImage] = useState(false);
+  const [sendingPromo, setSendingPromo] = useState(false);
 
   const loadAdminData = useCallback(async () => {
-    const [statsData, productsData, categoriesData, ordersData, customersData] = await Promise.all([
+    const [statsData, productsData, categoriesData, ordersData, customersData, audienceData] = await Promise.all([
       api<{ stats: Stats }>("/admin/stats"),
       api<{ products: AdminProduct[] }>("/admin/products?active=all"),
       api<{ categories: Category[] }>("/admin/categories"),
       api<{ orders: AdminOrder[] }>("/admin/orders"),
-      api<{ customers: AdminCustomer[] }>("/admin/customers")
+      api<{ customers: AdminCustomer[] }>("/admin/customers"),
+      api<TelegramAudience>("/admin/telegram/audience").catch(() => null)
     ]);
 
     setStats(statsData.stats);
@@ -78,6 +101,7 @@ export function Admin() {
     setCategories(categoriesData.categories);
     setOrders(ordersData.orders);
     setCustomers(customersData.customers);
+    setTelegramAudience(audienceData);
     setSelectedOrder((current) => (current ? ordersData.orders.find((order) => order.id === current.id) ?? null : null));
   }, []);
 
@@ -153,6 +177,62 @@ export function Admin() {
     }
   };
 
+  const uploadPromoImage = async (file: File) => {
+    setUploadingPromoImage(true);
+    setMessage("");
+
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const response = await api<{ image: { url: string } }>("/admin/telegram/promo-image", {
+        method: "POST",
+        body: formData
+      });
+      setPromoForm((current) => ({ ...current, imagenUrl: response.image.url }));
+      showMessage("Imagen de promo subida a Cloudinary.");
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : "No se pudo subir la imagen de promo.");
+    } finally {
+      setUploadingPromoImage(false);
+    }
+  };
+
+  const submitPromo = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSendingPromo(true);
+    setMessage("");
+
+    try {
+      const response = await api<{ message: string; result: { dmSent?: number; channelPublished?: boolean } }>(
+        "/admin/telegram/broadcast",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            titulo: promoForm.titulo,
+            descripcion: promoForm.descripcion,
+            precio: Number(promoForm.precio),
+            linkUrl: promoForm.linkUrl,
+            imagenUrl: promoForm.imagenUrl || null,
+            target: promoForm.target
+          })
+        }
+      );
+      const details = [
+        response.result.dmSent !== undefined ? `${response.result.dmSent} mensajes directos` : null,
+        response.result.channelPublished ? "publicado en canal" : null
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      showMessage(details ? `${response.message} (${details})` : response.message);
+      setPromoForm(emptyPromoForm);
+      await loadAdminData();
+    } catch (error) {
+      showMessage(error instanceof Error ? error.message : "No se pudo enviar la promocion.");
+    } finally {
+      setSendingPromo(false);
+    }
+  };
+
   const editProduct = (product: AdminProduct) => {
     setSection("products");
     setProductForm({
@@ -208,7 +288,8 @@ export function Admin() {
     { id: "products", label: "Productos", hint: "Alta, edicion y stock" },
     { id: "categories", label: "Categorias", hint: "Organizacion del catalogo" },
     { id: "orders", label: "Pedidos", hint: "Estados y detalle" },
-    { id: "customers", label: "Clientes", hint: "Datos de compra" }
+    { id: "customers", label: "Clientes", hint: "Datos de compra" },
+    { id: "telegram", label: "Telegram", hint: "Promos y audiencia" }
   ];
 
   return (
@@ -455,6 +536,65 @@ export function Admin() {
                   </article>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {section === "telegram" && (
+          <div className="admin-section">
+            <div className="stats-grid">
+              <article><span>Usuarios vinculados</span><strong>{telegramAudience?.linkedUsers ?? 0}</strong></article>
+              <article><span>Opt-in promos</span><strong>{telegramAudience?.promoSubscribers ?? 0}</strong></article>
+              <article><span>Bot</span><strong>{telegramAudience?.botConfigured ? "OK" : "Sin config"}</strong></article>
+              <article><span>Canal</span><strong>{telegramAudience?.channelConfigured ? "OK" : "Sin config"}</strong></article>
+            </div>
+
+            <div className="admin-card">
+              <p className="eyebrow">Difusion</p>
+              <h3>Nueva promocion por Telegram</h3>
+              {!telegramAudience?.botConfigured && (
+                <p className="muted">Configura TELEGRAM_BOT_TOKEN y TELEGRAM_BOT_USERNAME en el servidor.</p>
+              )}
+              <form className="admin-form" onSubmit={submitPromo}>
+                <label>Titulo<input required value={promoForm.titulo} onChange={(event) => setPromoForm({ ...promoForm, titulo: event.target.value })} /></label>
+                <label>Descripcion<textarea required value={promoForm.descripcion} onChange={(event) => setPromoForm({ ...promoForm, descripcion: event.target.value })} /></label>
+                <div className="form-row">
+                  <label>Precio<input required type="number" min="0" step="0.01" value={promoForm.precio} onChange={(event) => setPromoForm({ ...promoForm, precio: event.target.value })} /></label>
+                  <label>Link de compra<input required type="url" placeholder="https://..." value={promoForm.linkUrl} onChange={(event) => setPromoForm({ ...promoForm, linkUrl: event.target.value })} /></label>
+                </div>
+                <label>Destino
+                  <select value={promoForm.target} onChange={(event) => setPromoForm({ ...promoForm, target: event.target.value as PromoForm["target"] })}>
+                    <option value="both">Mensajes directos y canal</option>
+                    <option value="dm">Solo mensajes directos (opt-in)</option>
+                    <option value="channel">Solo canal</option>
+                  </select>
+                </label>
+                <div className={promoForm.imagenUrl ? "image-upload-panel has-image" : "image-upload-panel"}>
+                  <div>
+                    <label>Imagen de la promo
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={uploadingPromoImage}
+                        onChange={(event) => {
+                          const file = event.target.files?.[0];
+                          if (file) void uploadPromoImage(file);
+                        }}
+                      />
+                    </label>
+                    <small>{uploadingPromoImage ? "Subiendo imagen..." : "Opcional. Se guarda en Cloudinary (degustan/promos)."}</small>
+                  </div>
+                  {promoForm.imagenUrl && (
+                    <div className="admin-image-preview-wrap">
+                      <img className="admin-image-preview" src={promoForm.imagenUrl} alt="Preview promo" />
+                      <button type="button" className="ghost small" onClick={() => setPromoForm({ ...promoForm, imagenUrl: "" })}>Quitar</button>
+                    </div>
+                  )}
+                </div>
+                <button disabled={sendingPromo || uploadingPromoImage || !telegramAudience?.botConfigured}>
+                  {sendingPromo ? "Enviando..." : "Enviar promocion"}
+                </button>
+              </form>
             </div>
           </div>
         )}

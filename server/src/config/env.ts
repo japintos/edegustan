@@ -67,6 +67,15 @@ export const env = {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME ?? cloudinaryUrl.cloudName,
     apiKey: process.env.CLOUDINARY_API_KEY ?? cloudinaryUrl.apiKey,
     apiSecret: process.env.CLOUDINARY_API_SECRET ?? cloudinaryUrl.apiSecret,
-    folder: process.env.CLOUDINARY_FOLDER ?? "degustan/products"
+    folder: process.env.CLOUDINARY_FOLDER ?? "degustan/products",
+    promoFolder: process.env.CLOUDINARY_PROMO_FOLDER ?? "degustan/promos"
+  },
+  uploadsDir: process.env.UPLOADS_DIR,
+  telegram: {
+    botToken: process.env.TELEGRAM_BOT_TOKEN,
+    botUsername: process.env.TELEGRAM_BOT_USERNAME,
+    channelId: process.env.TELEGRAM_CHANNEL_ID,
+    linkTokenMinutes: Number(process.env.TELEGRAM_LINK_TOKEN_MINUTES ?? 15),
+    usePolling: process.env.TELEGRAM_USE_POLLING !== "false"
   }
 };

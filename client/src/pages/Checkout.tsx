@@ -1,12 +1,20 @@
 import { FormEvent, useState } from "react";
 import { api } from "../api/client";
 import type { Order } from "../types";
+import { useAppDispatch, useAppSelector } from "../hooks";
+import { clearLocalCombos, selectCheckoutCombos } from "../store";
 
 const pickupPolicy =
   "Los pedidos no retirados dentro de las 72 hs se consideran desistidos. Si el pedido fue pagado por Mercado Pago o transferencia, no hay devolucion del dinero.";
 
 export function Checkout() {
+  const dispatch = useAppDispatch();
+  const checkoutCombos = useAppSelector(selectCheckoutCombos);
+  const user = useAppSelector((state) => state.auth.user);
+  const userId = user?.id;
+  const telegramAvailable = Boolean(user?.telegramBotUsername);
   const [order, setOrder] = useState<Order | null>(null);
+  const [notifyTelegram, setNotifyTelegram] = useState(true);
   const [form, setForm] = useState({
     direccion: "",
     telefono: "",
@@ -26,9 +34,12 @@ export function Checkout() {
           telefono: form.telefono,
           email: form.email,
           tipoEntrega: form.tipoEntrega
-        }
+        },
+        combos: checkoutCombos,
+        notifyTelegram: telegramAvailable && user?.telegramLinked ? notifyTelegram : false
       })
     });
+    if (userId) dispatch(clearLocalCombos(userId));
     setOrder(data.order);
   };
 
@@ -38,6 +49,10 @@ export function Checkout() {
         <p className="eyebrow">Compra iniciada</p>
         <h1>Pedido #{order.id}</h1>
         <p>Tu pedido fue creado correctamente. Te enviamos la confirmacion por email.</p>
+        {order.telegramSent && <p className="telegram-notice success">Tambien te enviamos la confirmacion por Telegram.</p>}
+        {telegramAvailable && order.telegramLinked === false && (
+          <p className="telegram-notice muted">Para recibir avisos por Telegram, conecta tu cuenta desde Mi Cuenta.</p>
+        )}
         <div className="delivery-summary">
           <strong>{order.tipoEntrega === "retiro" ? "Retiro en local" : "Delivery"}</strong>
           <span>Disponible hoy de 18:30 a 23:00.</span>
@@ -113,6 +128,17 @@ export function Checkout() {
               <strong>Importante sobre el retiro</strong>
               <span>{pickupPolicy}</span>
             </div>
+          )}
+          {telegramAvailable && user?.telegramLinked && (
+            <label className="check-row telegram-opt">
+              <input type="checkbox" checked={notifyTelegram} onChange={(event) => setNotifyTelegram(event.target.checked)} />
+              Recibir confirmacion del pedido por Telegram
+            </label>
+          )}
+          {telegramAvailable && !user?.telegramLinked && (
+            <p className="telegram-notice muted">
+              Conecta Telegram desde <a href="/mi-cuenta">Mi Cuenta</a> para recibir confirmaciones por chat.
+            </p>
           )}
           <button>Confirmar compra</button>
         </form>

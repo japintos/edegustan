@@ -13,6 +13,7 @@ import { contactRouter } from "./routes/contact.js";
 import { ordersRouter } from "./routes/orders.js";
 import { paymentsRouter } from "./routes/payments.js";
 import { productsRouter } from "./routes/products.js";
+import { storeRouter } from "./routes/store.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -63,8 +64,13 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "1mb" }));
 app.use(rateLimit({ windowMs: 60_000, limit: 120 }));
 
+if (env.uploadsDir && fs.existsSync(env.uploadsDir)) {
+  app.use("/uploads", express.static(env.uploadsDir));
+}
+
 app.get("/api/health", (_req, res) => res.json({ ok: true, name: "Degustan Drink-Store API" }));
 app.use("/api/auth", authRouter);
+app.use("/api/store", storeRouter);
 app.use("/api/products", productsRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/orders", ordersRouter);

@@ -29,6 +29,7 @@ export function Layout() {
         <nav className="main-nav" aria-label="Navegacion principal">
           <NavLink to="/">Home</NavLink>
           <NavLink to="/catalogo">Catalogo</NavLink>
+          <NavLink to="/combos">Combos</NavLink>
           <NavLink to="/carrito">Carrito ({cartCount})</NavLink>
           <NavLink to="/mi-cuenta">Mi Cuenta</NavLink>
           <NavLink to="/contacto">Contacto</NavLink>
@@ -58,6 +59,7 @@ export function Layout() {
         </div>
         <div className="footer-links">
           <Link to="/catalogo">Catalogo</Link>
+          <Link to="/combos">Combos</Link>
           <Link to="/contacto">Contacto</Link>
           <Link to="/mi-cuenta">Mi Cuenta</Link>
         </div>

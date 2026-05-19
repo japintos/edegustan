@@ -7,6 +7,8 @@ import { Admin } from "./pages/Admin";
 import { Login, Register, VerifyEmail } from "./pages/Auth";
 import { CartPage } from "./pages/Cart";
 import { Catalog } from "./pages/Catalog";
+import { ComboDetailPage } from "./pages/ComboDetail";
+import { CombosPage } from "./pages/Combos";
 import { Checkout } from "./pages/Checkout";
 import { Contact } from "./pages/Contact";
 import { Home } from "./pages/Home";
@@ -29,6 +31,8 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="/catalogo" element={<RequireAuth><Catalog /></RequireAuth>} />
+          <Route path="/combos" element={<RequireAuth><CombosPage /></RequireAuth>} />
+          <Route path="/combos/:id" element={<RequireAuth><ComboDetailPage /></RequireAuth>} />
           <Route path="/carrito" element={<RequireAuth><CartPage /></RequireAuth>} />
           <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
           <Route path="/mi-cuenta" element={<RequireAuth><Account /></RequireAuth>} />

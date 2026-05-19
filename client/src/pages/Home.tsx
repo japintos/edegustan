@@ -9,6 +9,7 @@ export function Home() {
   const products = useAppSelector((state) => state.catalog.products.slice(0, 3));
   const token = useAppSelector((state) => state.auth.token);
   const catalogPath = token ? "/catalogo" : "/registro";
+  const combosPath = token ? "/combos" : "/registro";
 
   useEffect(() => {
     dispatch(fetchProducts("?search="));
@@ -23,6 +24,7 @@ export function Home() {
           <p>Vinos, cervezas artesanales, whiskies y bebidas seleccionadas para regalos, encuentros y momentos especiales.</p>
           <div className="actions">
             <Link className="button" to={catalogPath}>{token ? "Explorar bebidas" : "Crear cuenta y explorar"}</Link>
+            <Link className="ghost hero-link" to={combosPath}>{token ? "Ver combos promos" : "Combos (creá cuenta)"}</Link>
             <Link className="ghost hero-link" to={token ? "/contacto" : "/login"}>{token ? "Pedir recomendacion" : "Ingresar"}</Link>
           </div>
           <div className="hero-metrics" aria-label="Beneficios de compra">
@@ -61,10 +63,11 @@ export function Home() {
           </div>
           <Link to={catalogPath}>Ver catalogo completo</Link>
         </div>
-        <div className="category-grid">
+        <div className="category-grid category-grid-four">
           <Link to={catalogPath} className="category-tile wine"><span>Vinos</span><strong>Para cenas y regalos</strong></Link>
           <Link to={catalogPath} className="category-tile beer"><span>Cervezas</span><strong>Artesanales y clasicas</strong></Link>
           <Link to={catalogPath} className="category-tile spirits"><span>Destilados</span><strong>Whisky, licores y mas</strong></Link>
+          <Link to={combosPath} className="category-tile combos"><span>Combos</span><strong>Packs y precio cerrado</strong></Link>
         </div>
       </section>
 

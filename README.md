@@ -1,117 +1,194 @@
 # Degustan Drink-Store
 
-admin / admin123
+Ecommerce profesional para una tienda de bebidas, integrado con la base MariaDB/MySQL existente de Degustan.
 
-Ecommerce profesional para una tienda de bebidas, integrado con la base MariaDB existente de Degustan.
+**Desarrollo:** Pintos Julio y Agustin Burgos para [WebXpert](https://www.webxpert.com.ar).
 
-## Desarrollo
+Credenciales de prueba local (si aplica en tu dump): `admin` / `admin123`.
 
-Desarrollado por Pintos Julio y Agustin Burgos para [WebXpert](https://www.webxpert.com.ar).
+---
 
 ## Stack
 
-- Backend: Node.js, Express, TypeScript, Sequelize, MariaDB.
-- Frontend: React, TypeScript, Vite, Redux Toolkit.
-- Seguridad: bcrypt, JWT, Helmet, CORS, rate limit y validaciones con express-validator.
-- Integraciones listas por credenciales: SMTP, Cloudinary por URL de imagen, Mercado Pago.
+| Capa | Tecnología |
+|------|------------|
+| Backend | Node.js, Express, TypeScript, Sequelize |
+| Frontend | React, TypeScript, Vite, Redux Toolkit |
+| Base de datos | MariaDB / MySQL (`degustan_db`) |
+| Seguridad | bcrypt, JWT, Helmet, CORS, rate limit, express-validator |
+| Integraciones | SMTP, Cloudinary, Mercado Pago, Telegram Bot API |
 
-## Estructura
+---
+
+## Estructura del proyecto
 
 ```text
-client/                    Frontend React
-server/                    API Express
-database/ecommerce_update.sql  SQL incremental para HeidiSQL
-database/client_user_link_update.sql  SQL para vincular usuarios web con clientes comerciales
-database/account_profile_update.sql  SQL para habilitar foto de perfil de usuarios
-degustandb.sql             Dump original de la BD existente
+client/                         Frontend React
+server/                         API Express + bot Telegram
+database/
+  ecommerce_update.sql          SQL base del ecommerce
+  client_user_link_update.sql   Vincular usuarios web con clientes
+  account_profile_update.sql    Foto de perfil en usuarios
+  delivery_options_update.sql   Delivery / retiro en ventas web
+  telegram_update.sql           Telegram: chat_id, opt-in promos, tokens
+docs/
+  telegram-setup.md             Guía paso a paso: BotFather + canal
+degustan07-05-26.sql            Dump de referencia de la BD
 ```
 
-## Base de datos
+---
 
-1. Importar `degustandb.sql` en MariaDB si la base aun no existe.
-2. Ejecutar `database/ecommerce_update.sql` en HeidiSQL sobre `degustan_db`.
-3. Ejecutar `database/client_user_link_update.sql` si la base ya estaba actualizada antes de vincular clientes con usuarios.
-4. Ejecutar `database/account_profile_update.sql` si la base ya estaba actualizada antes de agregar foto de perfil.
+## Base de datos (HeidiSQL)
 
-El SQL incremental:
+Ejecutar en orden sobre `degustan_db` (omitir los que ya corriste):
 
-- Agrega rol `cliente`.
-- Agrega campos de verificacion de email por codigo de 4 digitos y perfil web en `usuarios`.
-- Agrega campos ecommerce en `productos`.
-- Reutiliza `ventas` y `detalles_venta` para pedidos web.
-- Crea `carritos`, `carrito_items` y `transacciones_pago`.
-- Vincula cuentas web con fichas comerciales mediante `clientes.usuario_id`.
+1. Importar dump inicial si la base no existe (`degustan07-05-26.sql` o equivalente).
+2. `database/ecommerce_update.sql` — tablas y campos base del ecommerce.
+3. `database/client_user_link_update.sql` — si hace falta vincular `clientes.usuario_id`.
+4. `database/account_profile_update.sql` — foto de perfil web.
+5. `database/delivery_options_update.sql` — tipo de entrega en pedidos web.
+6. `database/telegram_update.sql` — integración Telegram (compatible MySQL/MariaDB).
 
-## Configuracion
+El SQL incremental agrega, entre otras cosas:
 
-Copiar los archivos de ejemplo:
+- Rol `cliente` y verificación de email.
+- Campos ecommerce en `productos`.
+- Reutilización de `ventas` / `detalles_venta` para pedidos web (incluye líneas tipo `combo`).
+- `carritos`, `carrito_items`, `transacciones_pago`.
+- En `usuarios`: `telegram_chat_id`, `telegram_promo_opt_in`, `telegram_linked_at`.
+- Tabla `telegram_link_tokens` para deep links de vinculación.
+
+### Combos en el carrito
+
+Los **productos** se guardan en `carrito_items` (API). Los **combos** se persisten en el navegador (`localStorage` por usuario) y se envían en el checkout como `combos: [{ comboId, cantidad }]`. No se modifica el esquema de `carrito_items` para combos.
+
+---
+
+## Configuración
 
 ```bash
 cp server/.env.example server/.env
 cp client/.env.example client/.env
 ```
 
-Configurar `server/.env`:
+### `server/.env` — variables principales
 
-- `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`.
-- `JWT_SECRET` con un valor privado.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`.
-- Datos bancarios `BANK_ACCOUNT_*`.
-- `MERCADOPAGO_ACCESS_TOKEN` cuando se active la pasarela.
-- `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` para subir imagenes desde el panel administrativo.
+| Grupo | Variables |
+|-------|-----------|
+| Base | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` |
+| Auth | `JWT_SECRET`, `JWT_EXPIRES_IN` |
+| Email | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` |
+| Pagos | `BANK_ACCOUNT_*`, `MERCADOPAGO_ACCESS_TOKEN` |
+| Imágenes | `CLOUDINARY_*`, `CLOUDINARY_PROMO_FOLDER` (promos Telegram) |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_CHANNEL_ID`, `TELEGRAM_LINK_TOKEN_MINUTES`, `TELEGRAM_USE_POLLING` |
+| Opcional | `UPLOADS_DIR` — ruta local de imágenes del POS (`/uploads/combos/...`) |
 
-Las imagenes se suben a Cloudinary desde el panel administrativo. La aplicacion guarda solo la URL segura en `productos.imagen_url`.
+Las imágenes de productos y promos se suben a Cloudinary desde el panel admin. La app guarda la URL en la base.
 
-## Instalacion
+### Telegram (primera vez)
+
+1. Ejecutar `database/telegram_update.sql` en HeidiSQL.
+2. Seguir la guía detallada: **[docs/telegram-setup.md](docs/telegram-setup.md)**  
+   (crear bot en @BotFather, canal, IDs, pruebas de vinculación y promos).
+3. Completar variables `TELEGRAM_*` en `.env` y reiniciar el server.
+
+---
+
+## Instalación y desarrollo
 
 ```bash
 npm install
 npm run dev
 ```
 
-La API queda en `http://localhost:4000/api` y el frontend en `http://localhost:5173`.
+- API: `http://localhost:4000/api`
+- Web: `http://localhost:5173`
 
-## Scripts
+### Scripts
 
 ```bash
-npm run dev       # API + web
+npm run dev       # API + web en paralelo
 npm run build     # Compila backend y frontend
-npm run start     # Servidor unificado (API + web si NODE_ENV=production y existe client/dist)
+npm run start     # Producción: API + SPA estática
 npm run lint      # Lint del frontend
 ```
 
-## Despliegue unificado (Railway u otro host)
+---
 
-Con un solo servicio Node desde la raiz del repo: `npm run build` genera `server/dist` y `client/dist`, y `npm run start` sirve la API bajo `/api/*` y el ecommerce React en `/` (fallback SPA).
+## Funcionalidades web
 
-Configuracion recomendada:
+### Cliente
 
-- Directorio raiz del proyecto en el proveedor: raiz del monorepo (donde esta el `package.json` principal).
-- Build: `npm ci` (o `npm install`) y `npm run build`.
-- Start: `npm run start`.
-- `NODE_ENV=production` (Railway lo suele setear solo).
-- Variables de base y JWT como siempre. Para **CORS**, si la web y la API comparten el mismo host (deploy unificado), el servidor permite automaticamente ese origen aunque `CLIENT_URL` siga apuntando a localhost en variables. **Igual conviene** definir `CLIENT_URL` con la URL HTTPS publica del servicio (ej. `https://TU_APP.up.railway.app`) para enlaces en mails y Mercado Pago.
-- No hace falta `VITE_API_URL` en el build si la web y la API comparten el mismo origen: el cliente usa `/api` automaticamente en produccion.
+- Catálogo de productos y **combos** (`/combos`).
+- Carrito mixto (productos + combos).
+- Checkout con delivery o retiro, transferencia / Mercado Pago / efectivo (retiro).
+- **Mi cuenta:** perfil, contraseña, historial, **vincular Telegram**, opt-in de promos.
+- Checkout opcional: confirmación del pedido por Telegram (además del email).
 
-Si alguna vez desplegas el frontend en otro dominio (CDN, otro servicio), ahi si usa `VITE_API_URL` apuntando a la API publica.
+### Admin
+
+- Dashboard, productos, categorías, pedidos, clientes.
+- Subida de imágenes a Cloudinary.
+- **Telegram:** audiencia vinculada, envío de promos (DM con opt-in, canal o ambos).
+
+---
 
 ## Endpoints principales
 
-- `POST /api/auth/register`
-- `POST /api/auth/login`
-- `GET /api/auth/verify-email?token=...`
-- `GET /api/products`
-- `GET /api/products/categories`
-- `GET /api/cart`
-- `POST /api/cart/items`
-- `POST /api/orders/checkout`
+### Auth y cuenta
+
+- `POST /api/auth/register` · `POST /api/auth/login`
+- `GET /api/auth/me` · `PUT /api/auth/me`
+- `POST /api/auth/me/telegram/link` — enlace deep link para vincular bot
+- `PATCH /api/auth/me/telegram/preferences` — opt-in promos (`promoOptIn: boolean`)
+
+### Tienda
+
+- `GET /api/products` · `GET /api/store/combos`
+- `GET /api/cart` · `POST /api/cart/items`
+- `POST /api/orders/checkout` — body: `shipping`, `paymentMethod`, `combos?`, `notifyTelegram?`
 - `GET /api/orders`
-- `POST /api/contact`
-- `GET /api/admin/stats`
+
+### Admin
+
+- `GET /api/admin/stats` · CRUD productos / categorías / pedidos
+- `GET /api/admin/telegram/audience`
+- `POST /api/admin/telegram/promo-image`
+- `POST /api/admin/telegram/broadcast`
+
+---
+
+## Despliegue unificado (Railway u otro host)
+
+Un solo servicio Node desde la raíz:
+
+- **Build:** `npm ci` (o `npm install`) + `npm run build`
+- **Start:** `npm run start`
+- **NODE_ENV:** `production`
+
+Con deploy unificado, el cliente usa `/api` automáticamente. Definí `CLIENT_URL` con la URL HTTPS pública para mails y Mercado Pago.
+
+Si el frontend va en otro dominio, configurá `VITE_API_URL` apuntando a la API.
+
+**Telegram en producción:** una sola instancia del bot debe usar polling con el mismo token (`TELEGRAM_USE_POLLING=true`). Ver [docs/telegram-setup.md](docs/telegram-setup.md).
+
+---
 
 ## Notas operativas
 
-- Los usuarios administradores se toman del rol existente `admin`.
-- Los clientes nuevos se crean con rol `cliente` y deben validar un codigo numerico enviado por email antes de iniciar sesion.
-- Las compras descuentan stock y registran movimientos en `movimientos_stock`.
-- Para Mercado Pago, si no hay token configurado se crea el pedido y la transaccion queda pendiente sin URL de checkout.
+- Administradores: rol `admin` existente en la BD.
+- Clientes nuevos: rol `cliente`, verificación por código email.
+- Compras: descuentan stock y registran `movimientos_stock`.
+- Combos en web: imágenes del POS pueden usar rutas `/uploads/...`; opcionalmente apuntar `UPLOADS_DIR` o migrar imágenes a Cloudinary desde el desktop.
+- Mercado Pago sin token: el pedido se crea y la transacción queda pendiente sin URL de checkout.
+- Email de pedido: siempre se envía. Telegram es **adicional** y requiere vinculación previa.
+
+---
+
+## Ayuda y documentación
+
+| Tema | Archivo |
+|------|---------|
+| Bot Telegram + canal (BotFather) | [docs/telegram-setup.md](docs/telegram-setup.md) |
+| Migración Telegram en BD | [database/telegram_update.sql](database/telegram_update.sql) |
+| Variables de entorno | [server/.env.example](server/.env.example) |

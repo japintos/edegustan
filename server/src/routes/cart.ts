@@ -53,9 +53,15 @@ cartRouter.put(
   validate,
   async (req: AuthRequest, res) => {
     const cart = await getActiveCart(req.user!.id);
-    const item = await CartItem.findOne({ where: { id: req.params.id, carritoId: cart!.id }, include: [{ model: Product, as: "product" }] });
+    const item = await CartItem.findOne({
+      where: { id: Number(req.params.id), carritoId: cart!.id },
+      include: [{ model: Product, as: "product" }]
+    });
     if (!item) return res.status(404).json({ message: "Item no encontrado" });
-    if (item.product && item.product.stockActual < req.body.cantidad) return res.status(409).json({ message: "Stock insuficiente" });
+
+    if (!item.product || item.product.stockActual < req.body.cantidad) {
+      return res.status(409).json({ message: "Stock insuficiente" });
+    }
 
     await item.update({ cantidad: req.body.cantidad });
     const updated = await getActiveCart(req.user!.id);

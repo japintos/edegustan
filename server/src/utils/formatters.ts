@@ -1,4 +1,5 @@
 import slugify from "slugify";
+import { resolveAssetUrl } from "./media.js";
 
 export const toPublicProduct = (product: any) => ({
   id: product.id,
@@ -11,7 +12,7 @@ export const toPublicProduct = (product: any) => ({
   stockMinimo: product.stockMinimo,
   categoriaId: product.categoriaId,
   categoria: product.category?.nombre ?? null,
-  imagenUrl: product.imagenUrl,
+  imagenUrl: resolveAssetUrl(product.imagenUrl),
   destacado: Boolean(product.destacado)
 });
 

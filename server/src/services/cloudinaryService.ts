@@ -18,13 +18,13 @@ export const ensureCloudinaryConfigured = () => {
   }
 };
 
-export const uploadImageBuffer = async (buffer: Buffer, filename?: string) => {
+export const uploadImageBuffer = async (buffer: Buffer, filename?: string, folder?: string) => {
   ensureCloudinaryConfigured();
 
   return new Promise<UploadApiResponse>((resolve, reject) => {
     const stream = cloudinary.uploader.upload_stream(
       {
-        folder: env.cloudinary.folder,
+        folder: folder ?? env.cloudinary.folder,
         resource_type: "image",
         use_filename: true,
         unique_filename: true,
