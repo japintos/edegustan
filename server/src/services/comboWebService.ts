@@ -90,18 +90,11 @@ export async function findCombosForWebStore(): Promise<{ combos: Combo[]; meta: 
 
   let combos = await listCombos(schema, webWhere);
 
-  const countOpts = (where: Record<string, unknown>) => ({
-    where,
-    ...(schema.combosColumns.length > 0
-      ? { attributes: comboModelAttributes(new Set(schema.combosColumns)) }
-      : {})
-  });
-
   const [rawTotalInTable, totalActivos, soloCanalLocal] = await Promise.all([
     Combo.count(),
-    Object.keys(activeWhere).length > 0 ? Combo.count(countOpts(activeWhere)) : Combo.count(),
+    Object.keys(activeWhere).length > 0 ? Combo.count({ where: activeWhere }) : Combo.count(),
     schema.hasCanal && Object.keys(activeWhere).length > 0
-      ? Combo.count(countOpts({ ...activeWhere, canal: "local" }))
+      ? Combo.count({ where: { ...activeWhere, canal: "local" } })
       : Promise.resolve(0)
   ]);
 
