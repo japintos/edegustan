@@ -711,6 +711,81 @@ section + section { margin-top: 4rem; }
 .telegram-opt {
   margin-top: 0.25rem;
 }
+.admin-help {
+  display: grid;
+  gap: 1.25rem;
+}
+.admin-help-intro p,
+.admin-help-summary,
+.admin-help-block li {
+  color: #5c4a3d;
+  line-height: 1.75;
+}
+.admin-help-intro p,
+.admin-help-summary {
+  margin: 0.5rem 0 0;
+}
+.admin-help-index {
+  position: sticky;
+  top: 5.5rem;
+  z-index: 2;
+}
+.admin-help-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.admin-help-links a {
+  background: #fff;
+  border: 1px solid #e8d5c4;
+  border-radius: 999px;
+  color: #241611;
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding: 0.45rem 0.85rem;
+  text-decoration: none;
+}
+.admin-help-links a:hover {
+  background: #241611;
+  border-color: #241611;
+  color: #fff;
+}
+.admin-help-topic h3 {
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  letter-spacing: -0.04em;
+  margin: 0;
+}
+.admin-help-block {
+  margin-top: 1rem;
+}
+.admin-help-block h4 {
+  font-size: 1rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+.admin-help-block ol,
+.admin-help-block ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.admin-help-block li + li {
+  margin-top: 0.45rem;
+}
+.admin-help-tips {
+  background: #f5ebe0;
+  border-radius: 18px;
+  padding: 0.85rem 1rem;
+}
+.admin-help-warning {
+  background: #fff3e8;
+  border: 1px solid #f0c9a8;
+  border-radius: 18px;
+  color: #7a4518;
+  line-height: 1.65;
+  margin: 1rem 0 0;
+  padding: 0.85rem 1rem;
+}
 .stats-grid {
   display: grid;
   gap: 1rem;
@@ -1380,6 +1455,38 @@ section + section { margin-top: 4rem; }
 .combo-breadcrumb a:hover { text-decoration: underline; }
 .wide-empty { margin: 1rem 0 2rem; max-width: 52rem; }
 .combo-grid { margin-top: 0.5rem; }
+.combos-alert {
+  background: #fffaf5;
+  border: 1px solid #eadbcd;
+  border-radius: 20px;
+  line-height: 1.65;
+  margin-top: 1rem;
+  padding: 1rem 1.1rem;
+}
+.combos-alert strong { display: block; margin-bottom: 0.35rem; }
+.combos-alert.error {
+  background: #fff3f0;
+  border-color: #efb9ab;
+  color: #6b2d1f;
+}
+.combos-alert.info {
+  background: #f5f0ff;
+  border-color: #d6c8f5;
+  color: #3f2d66;
+}
+.combos-empty {
+  display: grid;
+  gap: 0.65rem;
+  text-align: left;
+}
+.combos-empty strong {
+  font-size: 1.15rem;
+}
+.combos-empty p {
+  color: #746255;
+  line-height: 1.7;
+  margin: 0;
+}
 .combo-card .combo-badge { left: 0.8rem; position: absolute; right: auto; top: 0.8rem; }
 .combo-card .savings-badge { left: auto; position: absolute; right: 0.8rem; top: 0.8rem; }
 .combo-image-link {

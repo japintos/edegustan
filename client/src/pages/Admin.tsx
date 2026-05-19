@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api/client";
 import type { AdminCustomer, AdminOrder, AdminProduct, Category, TelegramAudience } from "../types";
+import { AdminHelp } from "./AdminHelp";
 
 interface Stats {
   salesTotal: number;
@@ -24,7 +25,7 @@ interface ProductForm {
   destacado: boolean;
 }
 
-type AdminSection = "dashboard" | "products" | "categories" | "orders" | "customers" | "telegram";
+type AdminSection = "dashboard" | "products" | "categories" | "orders" | "customers" | "telegram" | "help";
 
 interface PromoForm {
   titulo: string;
@@ -289,7 +290,8 @@ export function Admin() {
     { id: "categories", label: "Categorias", hint: "Organizacion del catalogo" },
     { id: "orders", label: "Pedidos", hint: "Estados y detalle" },
     { id: "customers", label: "Clientes", hint: "Datos de compra" },
-    { id: "telegram", label: "Telegram", hint: "Promos y audiencia" }
+    { id: "telegram", label: "Telegram", hint: "Promos y audiencia" },
+    { id: "help", label: "Ayuda", hint: "Manual del panel" }
   ];
 
   return (
@@ -598,6 +600,8 @@ export function Admin() {
             </div>
           </div>
         )}
+
+        {section === "help" && <AdminHelp />}
       </div>
       {selectedOrder && (
         <div className="order-modal-backdrop" role="dialog" aria-modal="true" aria-label={`Detalle del pedido ${selectedOrder.id}`}>

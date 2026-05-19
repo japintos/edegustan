@@ -41,6 +41,13 @@ export interface ComboProductPublic {
   imagenUrl: string | null;
 }
 
+export interface CombosStoreMeta {
+  totalActivos: number;
+  publicadosWeb: number;
+  soloCanalLocal: number;
+  incluyoCanalLocal: boolean;
+}
+
 /** Combo publicado para web (respuesta GET /store/combos). */
 export interface PublicCombo {
   id: number;

@@ -7,7 +7,7 @@ import {
   mergeCartView,
   saveLocalComboLines
 } from "./cartComboStorage";
-import type { Cart, Product, PublicCombo, User } from "./types";
+import type { Cart, CombosStoreMeta, Product, PublicCombo, User } from "./types";
 
 interface AuthState {
   user: User | null;
@@ -26,6 +26,7 @@ interface CartState {
 
 interface CombosState {
   combos: PublicCombo[];
+  meta: CombosStoreMeta | null;
   loading: boolean;
   error: string | null;
 }
@@ -62,7 +63,9 @@ export const addToCart = createAsyncThunk("cart/add", async (payload: { producto
   })
 );
 
-export const fetchCombos = createAsyncThunk("combos/fetch", async () => api<{ combos: PublicCombo[] }>("/store/combos"));
+export const fetchCombos = createAsyncThunk("combos/fetch", async () =>
+  api<{ combos: PublicCombo[]; meta?: CombosStoreMeta }>("/store/combos")
+);
 
 const authSlice = createSlice({
   name: "auth",
@@ -115,7 +118,7 @@ const catalogSlice = createSlice({
 
 const combosSlice = createSlice({
   name: "combos",
-  initialState: { combos: [], loading: false, error: null } as CombosState,
+  initialState: { combos: [], meta: null, loading: false, error: null } as CombosState,
   reducers: {},
   extraReducers: (builder) => {
     builder.addCase(fetchCombos.pending, (s) => {
@@ -124,7 +127,8 @@ const combosSlice = createSlice({
     });
     builder.addCase(fetchCombos.fulfilled, (s, a) => {
       s.loading = false;
-      s.combos = a.payload.combos;
+      s.combos = a.payload.combos ?? [];
+      s.meta = a.payload.meta ?? null;
     });
     builder.addCase(fetchCombos.rejected, (s, a) => {
       s.loading = false;
