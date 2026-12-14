@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Degustan 3.0 — Defensa de tesis</title>
+  <link rel="icon" type="image/jpeg" href="logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,560;0,700;1,560&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --brand-900: #2b1c3c;
+      --brand-800: #3a2b4c;
+      --brand-700: #4b3564;
+      --brand-100: #f0e7f7;
+      --brand-50: #faf7fd;
+      --accent: #dd24f3;
+      --accent-strong: #b71fd0;
+      --accent-soft: #fbe8ff;
+      --bg: #f7f4fb;
+      --surface: #ffffff;
+      --surface-soft: #fbf8fd;
+      --surface-alt: #f3eef8;
+      --border: #e5dcec;
+      --border-strong: #cdb9dc;
+      --text: #24172f;
+      --text-muted: #675774;
+      --text-soft: #8b7d97;
+      --success: #0f9f6e;
+      --success-soft: #e8f8f1;
+      --warning: #b7791f;
+      --warning-soft: #fff7df;
+      --danger: #dc2626;
+      --info: #2563eb;
+      --info-soft: #eaf1ff;
+      --radius: 14px;
+      --radius-lg: 22px;
+      --shadow: 0 10px 28px rgba(43, 28, 60, 0.1);
+      --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+      --font-display: "Playfair Display", Georgia, serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; }
+    body {
+      background: var(--brand-900);
+      color: var(--text);
+      font-family: var(--font-sans);
+      overflow: hidden;
+    }
+
+    .deck { height: 100%; display: flex; flex-direction: column; }
+    .viewport { flex: 1; position: relative; min-height: 0; }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 90% 60% at 100% -10%, rgba(221, 36, 243, 0.16), transparent 46%),
+        radial-gradient(circle at 0% 100%, rgba(43, 28, 60, 0.05), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+    }
+    .slide.is-active { display: block; }
+    .slide--dark {
+      background:
+        radial-gradient(ellipse 80% 70% at 85% 0%, rgba(221, 36, 243, 0.38), transparent 50%),
+        radial-gradient(circle at 0% 100%, rgba(183, 31, 208, 0.18), transparent 26rem),
+        linear-gradient(160deg, #1a1024 0%, var(--brand-900) 48%, #3a2048 100%);
+      color: #f7f1fb;
+    }
+    .slide--dark p,
+    .slide--dark li { color: #e4d7ee; }
+    .slide--dark h1,
+    .slide--dark h2 { color: #fff; }
+
+    .frame {
+      width: min(1160px, calc(100% - 48px));
+      margin: 0 auto;
+      padding: 1.2vh 0 0.4vh;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8vh;
+      transform-origin: top center;
+    }
+    .frame--center { justify-content: center; }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--accent-strong);
+      font-size: clamp(0.68rem, 1.3vh, 0.78rem);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+    .slide--dark .kicker { color: #f3a6ff; }
+    .kicker i {
+      width: 22px;
+      height: 2px;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    h1, h2, h3 { font-family: var(--font-display); font-weight: 560; letter-spacing: -0.02em; margin: 0; }
+    h1 { font-size: clamp(2.1rem, 5.6vh, 4.4rem); line-height: 0.95; }
+    h2 { font-size: clamp(1.25rem, 3vh, 2.05rem); line-height: 1.08; color: var(--text); max-width: 22ch; }
+    h3 { font-family: var(--font-sans); font-weight: 750; font-size: clamp(0.82rem, 1.6vh, 0.98rem); letter-spacing: 0; }
+    .lede { font-size: clamp(0.82rem, 1.7vh, 1.05rem); line-height: 1.35; color: var(--text-muted); max-width: 68ch; margin: 0.6vh 0 0; }
+    .slide--dark .lede { color: #eadff3; max-width: 42ch; }
+
+    .toprow { display: flex; justify-content: space-between; gap: 18px; align-items: flex-end; margin: 0; }
+    .toprow h2 { max-width: none; }
+    .toprow .lede { max-width: 36ch; }
+
+    .grid { display: grid; gap: clamp(6px, 1vh, 12px); }
+    .grid-2 { grid-template-columns: 1.15fr 0.85fr; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    .grid-12 { grid-template-columns: repeat(4, 1fr); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: clamp(8px, 1.15vh, 14px) 12px;
+      box-shadow: var(--shadow-xs, 0 1px 1px rgba(43, 28, 60, 0.04));
+    }
+    .card p, .card li { color: var(--text-muted); }
+    .card h3 { margin-bottom: 6px; }
+    .card--soft { background: var(--surface-soft); }
+    .card--accent { background: var(--brand-900); color: #fff; border-color: transparent; }
+    .card--accent p, .card--accent li { color: #e7dced; }
+    .card--accent h3 { color: #fff; }
+    .card--line { border-top: 3px solid var(--accent); }
+    .card ul, .prose ul, .prose ol { margin: 0.4vh 0 0; padding-left: 1.05rem; }
+    .card li, .prose li { margin: 0.15vh 0; line-height: 1.28; font-size: clamp(0.74rem, 1.45vh, 0.9rem); }
+    .card p { font-size: clamp(0.74rem, 1.45vh, 0.9rem); line-height: 1.3; }
+    p { margin: 0; line-height: 1.35; }
+
+    .stat {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      color: var(--brand-900);
+      line-height: 1;
+    }
+    .stat span, .meta { display: block; margin-top: 6px; color: var(--text-muted); font-family: var(--font-sans); font-size: 0.86rem; font-weight: 600; line-height: 1.35; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      background: var(--accent-soft);
+      color: var(--accent-strong);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .pill--ok { background: var(--success-soft); color: var(--success); }
+    .pill--warn { background: var(--warning-soft); color: var(--warning); }
+    .pill--info { background: var(--info-soft); color: var(--info); }
+    .pill--ghost { background: rgba(255,255,255,0.1); color: #fff; }
+
+    table { width: 100%; border-collapse: collapse; font-size: clamp(0.72rem, 1.45vh, 0.88rem); }
+    th, td { text-align: left; padding: 0.45vh 8px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.25; }
+    th { color: var(--text-soft); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 800; }
+    td strong { color: var(--text); }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .flow b {
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+    }
+    .flow i { color: var(--accent-strong); font-style: normal; font-weight: 800; }
+
+    .arch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; align-items: stretch; }
+    .arch .col {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+    .arch .col h3 { margin-bottom: 10px; }
+    .node {
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 0.55vh 10px;
+      margin-top: 0.6vh;
+      font-size: clamp(0.75rem, 1.45vh, 0.88rem);
+      font-weight: 650;
+    }
+    .node small { display: block; font-weight: 500; color: var(--text-muted); }
+    .arch .bridge {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      background: var(--brand-900);
+      color: white;
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+    }
+    .arch .bridge p { color: #eadff2; }
+
+    .swatches { display: flex; gap: 8px; margin-top: 1.6vh; }
+    .swatch { width: 28px; height: 28px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.2); }
+    .logo { display: block; object-fit: cover; border-radius: 50%; background: #1a1028; }
+    .logo--hero { width: min(168px, 24vh); height: min(168px, 24vh); box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28); }
+    .logo--close { width: min(120px, 18vh); height: min(120px, 18vh); }
+    .logo--bar { width: 28px; height: 28px; }
+    .studio {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 1.4vh;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      text-align: left;
+    }
+    .studio img {
+      width: 88px;
+      height: 88px;
+      flex: none;
+      object-fit: contain;
+    }
+    .studio .qr {
+      border-radius: 10px;
+      background: #fff;
+    }
+    .studio .mark {
+      width: 88px;
+      height: 88px;
+      border-radius: 12px;
+      background: transparent;
+    }
+    .studio strong {
+      display: block;
+      color: #fff;
+      font-size: 0.92rem;
+      letter-spacing: 0.03em;
+    }
+    .studio p { margin: 3px 0 0; color: #e4d7ee; font-size: 0.78rem; line-height: 1.35; }
+    .studio a { color: #f3a6ff; font-weight: 800; text-decoration: none; }
+
+    .chrome, .nav {
+      position: relative;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 6px 16px;
+      color: #efe6f6;
+      font-size: 0.82rem;
+    }
+    .chrome { background: rgba(18, 10, 26, 0.55); }
+    .nav { background: #1a1024; border-top: 1px solid rgba(255,255,255,0.06); }
+    .brandmini { display: flex; align-items: center; gap: 8px; font-weight: 800; letter-spacing: 0.16em; font-size: 0.75rem; }
+    .brandmini span { color: var(--accent); }
+    .progress { flex: 1; height: 3px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; max-width: 280px; }
+    .progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--accent-strong), var(--accent)); }
+    button.ctrl {
+      background: rgba(255,255,255,0.08);
+      color: white;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.ctrl:hover { background: rgba(221, 36, 243, 0.28); }
+    .keys { color: #b9a8c6; }
+
+    .notes {
+      display: none;
+      position: absolute;
+      left: 22px; right: 22px; bottom: 18px;
+      background: rgba(26, 16, 36, 0.94);
+      color: #f4eafb;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 0.92rem;
+      z-index: 6;
+      border: 1px solid rgba(221, 36, 243, 0.35);
+    }
+    body.show-notes .notes { display: block; }
+    .notes strong { color: #f3a6ff; }
+
+    #overview {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(18, 10, 26, 0.92);
+      overflow: auto;
+      padding: 28px;
+    }
+    body.overview #overview { display: block; }
+    #overview h2 { color: white; margin-bottom: 16px; max-width: none; }
+    .ovgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .ovgrid button {
+      text-align: left;
+      background: #2b1c3c;
+      color: white;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .ovgrid button.on { outline: 2px solid var(--accent); }
+    .ovgrid small { display: block; color: #f3a6ff; font-weight: 800; margin-bottom: 4px; }
+
+    .taglater {
+      display: inline-flex;
+      gap: 8px;
+      align-items: center;
+      background: var(--warning-soft);
+      color: #7a5410;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    @media (max-width: 860px) {
+      .frame { width: calc(100% - 28px); }
+      h2 { max-width: none; }
+    }
+
+    @media print {
+      body { overflow: visible; background: white; }
+      .chrome, .nav, #overview, .notes { display: none !important; }
+      .deck, .viewport { height: auto; overflow: visible; }
+      .slide { display: block !important; position: relative; page-break-after: always; min-height: 100vh; overflow: visible; }
+      .frame { transform: none !important; margin-top: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <header class="chrome">
+      <div class="brandmini"><img class="logo logo--bar" src="logo.jpg" alt="" /> DEGUSTAN <span>3.0</span></div>
+      <div class="progress" aria-hidden="true"><div id="bar"></div></div>
+      <div id="counter">01 / 14</div>
+    </header>
+
+    <main class="viewport" id="viewport">
+
+      <section class="slide slide--dark is-active" data-title="Portada" data-notes="Abrir con los dos productos: Degustan es la gestión del local y E-degustan es la tienda donde compra el cliente. Comparten degustan_db en Railway. Esta defensa recorre los dos.">
+        <div class="frame frame--center">
+          <img class="logo logo--hero" src="logo.jpg" alt="DeGustan, tienda de bebidas" />
+          <p class="kicker"><i></i> Proyecto de tesis · Versión 3.0</p>
+          <h1>Gestión del local<br />y tienda online.</h1>
+          <p class="lede">Degustan opera el mostrador. E-degustan es donde el cliente arma el pedido. Los dos escriben la misma base.</p>
+          <div class="swatches" aria-hidden="true">
+            <div class="swatch" style="background:#2b1c3c"></div>
+            <div class="swatch" style="background:#4b3564"></div>
+            <div class="swatch" style="background:#dd24f3"></div>
+            <div class="swatch" style="background:#fbe8ff"></div>
+            <div class="swatch" style="background:#f7f4fb"></div>
+          </div>
+          <p style="margin-top:1.4vh;color:#d9cde5">Julio Pintos · Agustín Burgos · WebXpert</p>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Problema y negocio" data-notes="El rubro vende en mostrador y online, con promos armadas de botellas sueltas, y el dinero entra por más de un medio. Degustan es el sistema del local. E-degustan es la vidriera. Un catálogo, dos canales, la misma base.">
+        <div class="frame">
+          <p class="kicker"><i></i> Problema y negocio</p>
+          <div class="toprow">
+            <h2>El local vende dos veces. El control es uno.</h2>
+            <p class="lede" style="margin:0">Vinos, cervezas, licores y sin alcohol. Se cobra en el mostrador y se preparan pedidos para retirar o enviar. Las promos mezclan botellas que también se venden sueltas.</p>
+          </div>
+          <div class="grid grid-3">
+            <article class="card"><h3>Stock que miente</h3><p>Si el combo y la unidad se descuentan en planillas distintas, el mostrador vende lo que la web ya reservó.</p></article>
+            <article class="card"><h3>Caja que no cierra</h3><p>Efectivo, tarjeta, transferencia y Mercado Pago se imputan distinto si el pedido es de local o de la web.</p></article>
+            <article class="card"><h3>Margen invisible</h3><p>Una promo puede verse atractiva y dejar poca ganancia si nadie compara precio, costo y vigencia.</p></article>
+          </div>
+          <div class="grid grid-2" style="margin-top:12px">
+            <article class="card card--line">
+              <p class="pill">El local</p>
+              <h3 style="margin-top:8px">Degustan</h3>
+              <p>Lo usa el equipo: vende en mostrador, controla stock, abre la caja, prepara lo que llegó de la web y mira el día. Moneda en pesos, IVA configurable y comprobante con los datos de la empresa.</p>
+            </article>
+            <article class="card">
+              <p class="pill pill--info">La tienda</p>
+              <h3 style="margin-top:8px">E-degustan</h3>
+              <p>Drink-Store del cliente: cuenta verificada, catálogo, combos, carrito y checkout. Es otro código. Graba la venta en <strong>degustan_db</strong>, en Railway, y Degustan la prepara.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Alcance" data-notes="Objetivo general: operar el local sin perder stock ni dinero, e integrar los pedidos que nacen en E-degustan. Recorrer las dos columnas: lo construido en cada producto.">
+        <div class="frame">
+          <p class="kicker"><i></i> Alcance</p>
+          <div class="toprow">
+            <h2>Operar el local sin perder stock ni dinero.</h2>
+            <p class="lede" style="margin:0">El sistema de gestión integra mostrador, inventario, caja y los pedidos que nacen en E-degustan.</p>
+          </div>
+          <div class="grid grid-2">
+            <article class="card">
+              <p class="pill pill--ok">Construido en Degustan</p>
+              <ul>
+                <li>Punto de venta: carrito, combos, descuento, cliente y comprobante, con caja abierta y stock validado.</li>
+                <li>Inventario, proveedores, mínimos y un movimiento por cada cambio de stock.</li>
+                <li>Caja por canal, pedidos web, remito y devolución de stock si se cancela.</li>
+                <li>Tablero, PDF y Excel, permisos, configuración, respaldos y puesto de escritorio.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <p class="pill pill--ok">Construido en E-degustan</p>
+              <ul>
+                <li>Registro, verificación de email y cuenta del cliente.</li>
+                <li>Catálogo, combos publicados, carrito mixto y checkout.</li>
+                <li>Delivery o retiro, transferencia, Mercado Pago y efectivo al retirar.</li>
+                <li>Panel de la tienda, Telegram, contacto y confirmación del pedido por correo.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Usuarios" data-notes="El permiso manda, no el nombre del rol. Admin tiene all. El menú oculta y la API rechaza. Mencionar que almacén y gerencia están previstos en el cliente además de los roles sembrados.">
+        <div class="frame">
+          <p class="kicker"><i></i> Usuarios y permisos</p>
+          <div class="toprow">
+            <h2>Cada persona ve el trabajo que le toca.</h2>
+            <p class="lede" style="margin:0">El rol guarda un JSON de permisos. La interfaz filtra el menú. Cada ruta de la API vuelve a comprobar el permiso.</p>
+          </div>
+          <div class="card" style="padding:8px 12px 4px">
+            <table>
+              <thead>
+                <tr><th>Perfil</th><th>Permisos</th><th>Para qué existe</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Administrador</strong></td><td>Acceso total</td><td>Empresa, usuarios, respaldos y todos los módulos.</td></tr>
+                <tr><td><strong>Vendedor / cajero</strong></td><td>Ventas y clientes. En pantalla también caja.</td><td>Mostrador, clientes, pedidos web y apertura o cierre de caja.</td></tr>
+                <tr><td><strong>Intermedio / depósito</strong></td><td>Ventas, stock, clientes, proveedores, reportes</td><td>Catálogo y operación, con lectura del negocio.</td></tr>
+                <tr><td><strong>Almacén</strong></td><td>Stock</td><td>Productos, categorías, combos y proveedores.</td></tr>
+                <tr><td><strong>Gerencia</strong></td><td>Ventas, stock, reportes y caja</td><td>Visión del negocio sin administrar usuarios.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="lede" style="font-size:0.95rem">Claves de permiso del local: <strong>ventas</strong>, <strong>stock</strong>, <strong>caja</strong>, <strong>reportes</strong> y <strong>admin</strong>. El administrador sembrado tiene <strong>all</strong>. En E-degustan el comprador usa el rol <strong>cliente</strong>. Quien administra la tienda entra con el rol <strong>admin</strong> de la misma base.</p>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Operación" data-notes="Agrupar en voz alta: vender, abastecer, cobrar, administrar. El flujo es el turno real: primero la cola web, después la caja, después el mostrador, al final el cierre. Pedidos web es la bandeja de E-degustan.">
+        <div class="frame">
+          <p class="kicker"><i></i> Operación del local</p>
+          <div class="toprow">
+            <h2>Doce pantallas, un turno.</h2>
+            <p class="lede" style="margin:0">Con la caja abierta se cobra. Cada venta descuenta stock. Al cierre quedan el saldo, el historial y el PDF del turno.</p>
+          </div>
+          <div class="flow" aria-label="Secuencia del día">
+            <b>Ingreso</b><i>→</i>
+            <b>Tablero</b><i>→</i>
+            <b>Pedidos web</b><i>→</i>
+            <b>Stock y combos</b><i>→</i>
+            <b>Abrir caja</b><i>→</i>
+            <b>Vender</b><i>→</i>
+            <b>Reportes</b><i>→</i>
+            <b>Cerrar caja</b>
+          </div>
+          <div class="grid grid-4" style="margin-top:14px">
+            <article class="card"><h3>Vender</h3><p>Punto de venta, clientes y la cola de pedidos que llegó de E-degustan.</p></article>
+            <article class="card"><h3>Abastecer</h3><p>Productos, categorías, combos y proveedores con CUIT.</p></article>
+            <article class="card"><h3>Cobrar y mirar</h3><p>Caja, tablero del día y reportes de ventas, productos, clientes y movimientos.</p></article>
+            <article class="card"><h3>Administrar</h3><p>Usuarios, datos del comercio, IVA, logo y copias de seguridad.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="POS y caja" data-notes="Dos ideas fuertes: la venta es una transacción, y la caja distingue canal. El comprobante sale de una plantilla HTML, no de un PDF genérico.">
+        <div class="frame">
+          <p class="kicker"><i></i> Punto de venta y caja</p>
+          <div class="toprow">
+            <h2>Cobrar en el mostrador con la caja abierta.</h2>
+            <p class="lede" style="margin:0">El tablero muestra el día, el mes, el stock mínimo, las cajas abiertas y la cola web. Ventas, productos, clientes y caja salen en PDF y Excel.</p>
+          </div>
+          <div class="grid grid-2">
+            <article class="card">
+              <h3>Venta</h3>
+              <ul>
+                <li>Catálogo con búsqueda, categorías, productos y combos.</li>
+                <li>Si el carrito completa una promo, el sistema ofrece convertirla y muestra el ahorro.</li>
+                <li>Cliente opcional, descuento, costo de envío y medio de pago.</li>
+                <li>Medios del mostrador: efectivo, tarjeta y transferencia.</li>
+                <li>La venta, el detalle, el stock y el movimiento de caja quedan en una transacción.</li>
+                <li>El comprobante se arma con plantilla HTML y se imprime desde el navegador controlado en servidor.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>Caja</h3>
+              <ul>
+                <li>Apertura con saldo inicial y cierre con saldo final.</li>
+                <li>Ingresos y egresos manuales, con usuario y concepto.</li>
+                <li>Historial de turnos y reporte PDF.</li>
+                <li>Cobranzas por canal: local contra ecommerce.</li>
+                <li>Web con Mercado Pago o transferencia cuenta como cobrado online cuando el pago está aprobado.</li>
+                <li>El efectivo de un retiro web se imputa al local cuando el pedido se confirma.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Stock y combos" data-notes="Esta es la regla de negocio más propia del rubro. Dinámico descuenta botellas. Armado descuenta el pack ya preparado. No mezclarlos.">
+        <div class="frame">
+          <p class="kicker"><i></i> Inventario y combos</p>
+          <div class="toprow">
+            <h2>La promo no puede romper el stock de la botella.</h2>
+          </div>
+          <div class="grid grid-2">
+            <article class="card card--line">
+              <p class="pill">Combo dinámico</p>
+              <p style="margin-top:8px">Se arma al vender. El stock vendible sale del componente más escaso. Al cobrar, se descuentan las unidades de cada producto.</p>
+            </article>
+            <article class="card card--line">
+              <p class="pill pill--info">Combo armado</p>
+              <p style="margin-top:8px">El pack ya está preparado en la estantería. Se descuenta el stock propio del combo, no otra vez las botellas sueltas.</p>
+            </article>
+          </div>
+          <div class="grid grid-4" style="margin-top:14px">
+            <article class="card card--soft"><h3>Margen</h3><p>Costo de componentes, precio del combo, margen objetivo y alerta si la promo queda corta.</p></article>
+            <article class="card card--soft"><h3>Campaña</h3><p>Vigencia, descuento y canal: todos, solo local o solo web.</p></article>
+            <article class="card card--soft"><h3>Auditoría</h3><p>Cada ajuste guarda cantidad anterior, cantidad nueva, motivo, usuario y referencia.</p></article>
+            <article class="card card--soft"><h3>Abastecimiento</h3><p>Proveedor con CUIT, categoría, código único y precio de venta que no puede quedar bajo el de compra.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Tienda" data-notes="A partir de acá cambia el producto. E-degustan es otro código y la misma base. La home es pública. El resto pide sesión. Las promos se publican desde el POS si el canal es todos o web. El admin de la tienda cambia estados y manda Telegram. Degustan prepara, emite remito y devuelve stock si se cancela.">
+        <div class="frame">
+          <p class="kicker"><i></i> E-degustan · la tienda</p>
+          <div class="toprow">
+            <h2>El cliente compra. El local recibe una venta.</h2>
+            <p class="lede" style="margin:0">Drink-Store. Otro código, la misma <strong>degustan_db</strong>. La home es pública. Catálogo, carrito, cuenta y admin piden sesión.</p>
+          </div>
+          <div class="grid grid-4">
+            <article class="card"><h3>Catálogo</h3><p>Búsqueda por nombre, categoría y precio. Stock y foto salen de la base compartida.</p></article>
+            <article class="card"><h3>Combos</h3><p>Los publica el POS, vigentes y con canal todos o web. Muestran componentes y el ahorro frente a comprar suelto.</p></article>
+            <article class="card"><h3>Cuenta</h3><p>Registro, código por email, perfil, historial y contacto. El rol es <strong>cliente</strong>. Telegram es opcional.</p></article>
+            <article class="card"><h3>Panel</h3><p>Ventas, pendientes, stock bajo, productos, pedidos y promos por Telegram a quien aceptó o al canal.</p></article>
+          </div>
+          <div class="grid grid-2" style="margin-top:12px">
+            <article class="card card--accent">
+              <h3>La venta compartida</h3>
+              <p>Queda como origen web. Degustan la lee y la opera.</p>
+              <ul>
+                <li>Retiro en local o delivery.</li>
+                <li>Estados: pendiente, pagada, preparando, enviada, entregada, completada o cancelada.</li>
+                <li>Pago: pendiente, aprobado, rechazado o cancelado.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>En el local</h3>
+              <ul>
+                <li>El tablero separa pedidos de hoy, para retirar y para enviar.</li>
+                <li>Se emite el remito y se puede buscar cuando hay cientos.</li>
+                <li>Retiro dentro de 72 horas. Entrega y retiro de 18:30 a 23:00.</li>
+                <li>Si se cancela, el stock vuelve con los movimientos de la venta.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Checkout web" data-notes="Tres reglas orales: el efectivo solo existe en el retiro, el delivery lo paga el comprador, y Mercado Pago sin token igual deja el pedido creado en pendiente. El email sale siempre. Telegram es optativo y exige cuenta vinculada.">
+        <div class="frame">
+          <p class="kicker"><i></i> E-degustan · checkout</p>
+          <div class="toprow">
+            <h2>La entrega decide qué medios de pago existen.</h2>
+          </div>
+          <div class="flow" aria-label="Recorrido de compra">
+            <b>Catálogo</b><i>→</i>
+            <b>Carrito</b><i>→</i>
+            <b>Entrega</b><i>→</i>
+            <b>Pago</b><i>→</i>
+            <b>Venta origen web</b>
+          </div>
+          <div class="grid grid-2" style="margin-top:14px">
+            <article class="card card--line">
+              <p class="pill">Delivery</p>
+              <p style="margin-top:8px">Pide dirección, teléfono y email. La ventana es hoy de 18:30 a 23:00 y el costo corre por cuenta del comprador. Medios: transferencia y Mercado Pago.</p>
+            </article>
+            <article class="card card--line">
+              <p class="pill pill--info">Retiro en local</p>
+              <p style="margin-top:8px">Misma ventana, sin dirección. Suma efectivo al retirar. Si no se busca en 72 horas, el pedido se considera desistido. Pagado por Mercado Pago o transferencia, no hay devolución.</p>
+            </article>
+          </div>
+          <div class="grid grid-3" style="margin-top:12px">
+            <article class="card card--soft"><h3>Transferencia</h3><p>Muestra titular, banco, CBU y alias. La transacción queda pendiente hasta que el local la acredita.</p></article>
+            <article class="card card--soft"><h3>Mercado Pago</h3><p>Devuelve la URL de checkout. Sin token configurado, el pedido igual se crea y el pago queda pendiente.</p></article>
+            <article class="card card--soft"><h3>Aviso</h3><p>El correo de confirmación sale siempre. Telegram se suma si el cliente vinculó el bot y lo pidió en el checkout.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Alta del pedido" data-notes="Contrato técnico y modelo. Roles y permisos en JSON. Combos N a N con productos. El producto del carrito vive en carrito_items. El combo viaja en el checkout desde el navegador. La venta reutiliza la tabla del local. El movimiento de stock guarda el antes y el después, y por eso se puede cancelar.">
+        <div class="frame">
+          <p class="kicker"><i></i> Cómo nace la venta</p>
+          <div class="toprow">
+            <h2>El checkout escribe el mismo libro.</h2>
+            <p class="lede" style="margin:0">roles → usuarios, catálogo con combos N a N, y la cadena clientes → ventas → detalles. Índices por fecha, cliente, categoría y producto.</p>
+          </div>
+          <div class="grid grid-3">
+            <article class="card"><h3>Productos</h3><p>Van a <strong>carritos</strong> y <strong>carrito_items</strong>, uno por usuario, con el precio al agregar.</p></article>
+            <article class="card"><h3>Combos</h3><p>Quedan en el navegador. Al confirmar viajan como combo y cantidad. <strong>combo_productos</strong> guarda cuántas unidades lleva cada componente.</p></article>
+            <article class="card"><h3>Venta</h3><p>Reutiliza <strong>ventas</strong>: origen web o local, entrega, contacto y ventana horaria. El detalle es un producto o un combo, con costo y margen.</p></article>
+            <article class="card"><h3>Stock</h3><p><strong>movimientos_stock</strong> guarda el antes y el después, con motivo y usuario. Esa referencia devuelve la mercadería si el pedido se cancela.</p></article>
+            <article class="card"><h3>Pago</h3><p><strong>transacciones_pago</strong> guarda proveedor, estado, monto, referencia y la URL de Mercado Pago. La caja del pedido web puede ir vacía.</p></article>
+            <article class="card"><h3>Puente</h3><p>La cuenta web se vincula a <strong>clientes</strong>. Degustan prepara el pedido y el admin de la tienda también cambia el estado. Configuración, backups y Telegram entran sobre el mismo esquema.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Arquitectura" data-notes="Tres columnas de Degustan y después el puente. E-degustan tiene su API, con Sequelize, y escribe la misma base. Degustan entra con mysql2. El puesto puede ir en Tauri. El ticket es HTML. Los reportes son PDF y Excel.">
+        <div class="frame">
+          <p class="kicker"><i></i> Arquitectura</p>
+          <div class="toprow">
+            <h2>Tres capas en el local. La tienda, al lado.</h2>
+            <p class="lede" style="margin:0">La misma base en Railway. Cada producto entra con su propio código.</p>
+          </div>
+          <div class="arch">
+            <div class="col">
+              <h3>Cliente · Degustan</h3>
+              <div class="node">React 19 y Vite<small>Pantallas con estado, por módulo</small></div>
+              <div class="node">React Router y Axios<small>Ruta con permiso. Token en cada pedido</small></div>
+              <div class="node">Tauri 2<small>La misma web en ventana de 1200×800</small></div>
+            </div>
+            <div class="col">
+              <h3>API · Degustan</h3>
+              <div class="node">Express<small>REST bajo /api, un router por dominio</small></div>
+              <div class="node">JWT y bcrypt<small>Sesión de 24 horas. Hash con factor 12</small></div>
+              <div class="node">Helmet, CORS y rate limit<small>Borde de la API</small></div>
+            </div>
+            <div class="col">
+              <h3>Datos</h3>
+              <div class="node">MySQL en Railway · mysql2<small>Pool, utf8mb4, consultas con parámetros</small></div>
+              <div class="node">Transacciones<small>Venta, stock y cancelación web</small></div>
+              <div class="node">Cloudinary, ticket y reportes<small>Fotos, HTML impreso, PDF y Excel</small></div>
+            </div>
+            <div class="bridge">
+              <div>
+                <strong>E-degustan escribe la misma base con su API.</strong>
+                <p>React, Redux Toolkit, Express y Sequelize, más Mercado Pago, SMTP y Telegram. Un Node en Railway publica la tienda y /api. La interfaz de la tienda es ámbar.</p>
+              </div>
+              <span class="pill pill--ghost">Railway · MySQL</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Seguridad y decisiones" data-notes="El menú filtra y la API vuelve a comprobar. JWT de 24 horas y bcrypt con factor 12. Tres decisiones: una tabla de ventas, el combo dinámico calculado desde las botellas, y dos códigos sobre degustan_db. El combo del carrito vive en el navegador.">
+        <div class="frame">
+          <p class="kicker"><i></i> Seguridad y decisiones</p>
+          <div class="toprow">
+            <h2>La venta queda protegida y se escribe una sola vez.</h2>
+          </div>
+          <div class="grid grid-3">
+            <article class="card"><h3>Sesión</h3><p>Token Bearer de 24 horas. bcrypt con factor 12. Cambiar la clave exige la actual. El servidor confirma que el usuario sigue activo. En la tienda, el alta pide un código por email.</p></article>
+            <article class="card"><h3>Autorización</h3><p>El menú filtra y cada ruta vuelve a leer el JSON del rol. Quien tiene all pasa. Helmet, CORS y límite de tasa cuidan el borde. Las imágenes tienen tipo y tamaño. El respaldo es de administración.</p></article>
+            <article class="card"><h3>Integridad</h3><p>Consultas con parámetros. La venta y la cancelación web van en una transacción: si algo falla, el stock no queda a medias.</p></article>
+            <article class="card"><h3>Una tabla, dos orígenes</h3><p>Local y web conviven en ventas. El origen y la entrega cambian la operación y la caja.</p></article>
+            <article class="card"><h3>Stock de combo calculado</h3><p>El dinámico sale de las botellas. El armado descuenta el pack, porque en la estantería es otra unidad.</p></article>
+            <article class="card"><h3>Dos códigos, una base</h3><p>Degustan usa mysql2 y E-degustan, Sequelize, sobre degustan_db. El combo del carrito queda en el navegador para conservar carrito_items.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" data-title="Aportes" data-notes="Cerrar con los dos aportes. Degustan demuestra la operación del local. E-degustan demuestra que el cliente puede comprar sobre el mismo stock.">
+        <div class="frame">
+          <p class="kicker"><i></i> Aportes</p>
+          <div class="toprow"><h2>Qué queda demostrado.</h2></div>
+          <div class="grid grid-2">
+            <article class="card card--accent">
+              <h3>Degustan</h3>
+              <ul>
+                <li>Un sistema de gestión vertical para tiendas de bebidas, usable de punta a punta en el local.</li>
+                <li>Reglas de combo que respetan cómo se prepara la mercadería.</li>
+                <li>Caja capaz de separar el cobro del mostrador y el del canal web.</li>
+                <li>Autorización en interfaz y en API, con rastro de stock y de dinero.</li>
+                <li>Ayuda operativa dentro del producto y guía de migración del sistema.</li>
+              </ul>
+            </article>
+            <article class="card">
+              <h3>E-degustan</h3>
+              <ul>
+                <li>Una tienda con cuenta verificada, catálogo filtrable y los combos que publica el POS.</li>
+                <li>Checkout que nace la venta web: entrega, pago y stock en la misma base.</li>
+                <li>Panel propio de la tienda, junto al mostrador.</li>
+                <li>Telegram para confirmar el pedido y difundir promos a quien aceptó.</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide slide--dark" data-title="Cierre" data-notes="Agradecer y señalar el pie: webXpert es el estudio de Julio y Agustín. El QR abre webxpert.com.ar. Si preguntan por la tienda: E-degustan es el otro código y la venta ya está en degustan_db.">
+        <div class="frame frame--center">
+          <img class="logo logo--hero logo--close" src="logo.jpg" alt="DeGustan, tienda de bebidas" />
+          <p class="kicker"><i></i> Degustan 3.0 · E-degustan</p>
+          <h1>El local y la tienda,<br />en una sola base.</h1>
+          <p class="lede">Degustan cobra en el mostrador y prepara el pedido. E-degustan es donde el cliente lo arma.</p>
+          <p style="margin-top:1.2vh;color:#fff;font-size:1.15rem">Gracias. Preguntas.</p>
+          <div class="studio">
+            <img class="mark" src="logo_solito2.jpg" alt="Isotipo de webXpert, Software Studio" />
+            <div>
+              <strong>webXpert · Software Studio</strong>
+              <p>Julio A. Pintos, Tech Lead, y Agustín Burgos, Full Stack. Socios fundadores en Posadas, Misiones.</p>
+              <p>Productos digitales de alto impacto: web apps, e-commerce, SEO y growth.</p>
+              <a href="https://www.webxpert.com.ar" target="_blank" rel="noreferrer">www.webxpert.com.ar</a>
+            </div>
+            <img class="qr" src="webxpert-qr.svg" alt="Código QR hacia www.webxpert.com.ar" />
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="nav">
+      <div class="keys">← → · O índice · N notas · F pantalla</div>
+      <div style="display:flex;gap:8px">
+        <button class="ctrl" type="button" id="prev">Anterior</button>
+        <button class="ctrl" type="button" id="ov">Índice</button>
+        <button class="ctrl" type="button" id="next">Siguiente</button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="overview">
+    <h2>Índice</h2>
+    <div class="ovgrid" id="ovgrid"></div>
+  </div>
+  <div class="notes" id="notes"></div>
+
+  <script>
+    const slides = [...document.querySelectorAll(".slide")];
+    const notes = document.getElementById("notes");
+    const bar = document.getElementById("bar");
+    const counter = document.getElementById("counter");
+    const ovgrid = document.getElementById("ovgrid");
+    let index = 0;
+
+    slides.forEach((slide, i) => {
+      const button = document.createElement("button");
+      button.innerHTML = `<small>${String(i + 1).padStart(2, "0")}</small>${slide.dataset.title || "Lámina"}`;
+      button.addEventListener("click", () => { go(i); toggleOverview(false); });
+      ovgrid.appendChild(button);
+    });
+
+    function fitActive() {
+      const slide = slides[index];
+      const frame = slide.querySelector(".frame");
+      if (!frame) return;
+      frame.style.transform = "none";
+      frame.style.marginTop = "0px";
+      const avail = slide.clientHeight;
+      const needed = frame.offsetHeight;
+      const scale = needed > 0 ? Math.min(1, avail / needed) : 1;
+      frame.style.transformOrigin = "top center";
+      frame.style.transform = scale < 0.995 ? `scale(${scale})` : "none";
+      if (scale >= 0.995 && frame.classList.contains("frame--center")) {
+        frame.style.marginTop = `${Math.max(0, (avail - needed) / 2)}px`;
+      }
+    }
+
+    function go(next) {
+      index = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((slide, i) => slide.classList.toggle("is-active", i === index));
+      const n = String(index + 1).padStart(2, "0");
+      const total = String(slides.length).padStart(2, "0");
+      counter.textContent = `${n} / ${total}`;
+      bar.style.width = `${((index + 1) / slides.length) * 100}%`;
+      notes.innerHTML = `<strong>Nota. </strong>${slides[index].dataset.notes || ""}`;
+      [...ovgrid.children].forEach((button, i) => button.classList.toggle("on", i === index));
+      slides[index].scrollTop = 0;
+      history.replaceState(null, "", `#${index + 1}`);
+      requestAnimationFrame(fitActive);
+    }
+
+    window.addEventListener("resize", () => requestAnimationFrame(fitActive));
+
+    function toggleOverview(force) {
+      document.body.classList.toggle("overview", force);
+    }
+
+    document.getElementById("prev").addEventListener("click", () => go(index - 1));
+    document.getElementById("next").addEventListener("click", () => go(index + 1));
+    document.getElementById("ov").addEventListener("click", () => toggleOverview());
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === "PageDown" || event.key === " ") {
+        event.preventDefault();
+        go(index + 1);
+      } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        go(index - 1);
+      } else if (event.key === "Home") {
+        go(0);
+      } else if (event.key === "End") {
+        go(slides.length - 1);
+      } else if (event.key === "o" || event.key === "O" || event.key === "Escape") {
+        toggleOverview(event.key === "Escape" ? false : undefined);
+      } else if (event.key === "n" || event.key === "N") {
+        document.body.classList.toggle("show-notes");
+      } else if (event.key === "f" || event.key === "F") {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+        else document.exitFullscreen();
+      }
+    });
+
+    const fromHash = Number(location.hash.replace("#", ""));
+    go(Number.isFinite(fromHash) && fromHash > 0 ? fromHash - 1 : 0);
+  </script>
+</body>
+</html>
