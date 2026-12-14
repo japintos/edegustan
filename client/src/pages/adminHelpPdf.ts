@@ -228,10 +228,10 @@ export const helpTopics: HelpTopic[] = [
 
 const esc = (value: string) =>
   value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
+    .split("&").join("&amp;")
+    .split("<").join("&lt;")
+    .split(">").join("&gt;")
+    .split('"').join("&quot;");
 
 const number = (index: number) => String(index + 1).padStart(2, "0");
 
